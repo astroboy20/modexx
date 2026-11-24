@@ -2,6 +2,7 @@ import { tinubuMonument } from './tinubu'
 import { hamzatMonument } from './hamzat'
 import { oyebanjiMonument } from './oyebanji'
 import { ekitiLogoMonument } from './ekiti-logo'
+import { zakariMonument } from './zakari'
 import type { Monument } from './monuments'
 
 export * from './monuments'
@@ -11,6 +12,7 @@ const monumentMap: Record<string, Monument> = {
   hamzat: hamzatMonument,
   oyebanji: oyebanjiMonument,
   'ekiti-logo': ekitiLogoMonument,
+  zakari: zakariMonument,
 }
 
 export const allMonuments: Monument[] = Object.values(monumentMap)

@@ -12,16 +12,16 @@ export const hamzatMonument: Monument = {
   intro:
     'Explore the engineering career, public service record, political journey and 2027 governorship manifesto of Dr. Kadri Obafemi Hamzat — Lagos Deputy Governor and APC candidate for the 6 February 2027 election. 10 chapters covering the man behind The Lagos Promise.',
   hotspots: [
-    { id: 'hamzat-h1',  label: 'Lagos Roots',           metaphor: 'Cap',          chapter: 'Chapter 01', x: 56, y: 3,  displayOrder: 1 },
-    { id: 'hamzat-h2',  label: 'The Systems Lens',       metaphor: 'Glasses',      chapter: 'Chapter 02', x: 43, y: 8,  displayOrder: 2 },
-    { id: 'hamzat-h3',  label: 'Timeline of Service',    metaphor: 'Wristwatch',   chapter: 'Chapter 03', x: 61, y: 43, displayOrder: 3 },
-    { id: 'hamzat-h4',  label: "The Engineer's Blueprint", metaphor: 'Torso/Agbada', chapter: 'Chapter 04', x: 58, y: 34, displayOrder: 4 },
-    { id: 'hamzat-h5',  label: 'Decisions & Institutions', metaphor: 'Hands',      chapter: 'Chapter 05', x: 45, y: 45, displayOrder: 5 },
-    { id: 'hamzat-h6',  label: 'The Political Journey',  metaphor: 'Collar',       chapter: 'Chapter 06', x: 53, y: 47, displayOrder: 6 },
-    { id: 'hamzat-h7',  label: 'People & Public Services', metaphor: 'Lapel/Pocket', chapter: 'Chapter 07', x: 60, y: 21, displayOrder: 7 },
-    { id: 'hamzat-h8',  label: 'Connecting Lagos',        metaphor: 'Belt',         chapter: 'Chapter 08', x: 51, y: 51, displayOrder: 8 },
-    { id: 'hamzat-h9',  label: 'Everyday Lagos',          metaphor: 'Shoes',        chapter: 'Chapter 09', x: 66, y: 98, displayOrder: 9 },
-    { id: 'hamzat-h10', label: 'Record & The Lagos Promise', metaphor: 'Full Figure', chapter: 'Chapter 10', x: 63, y: 68, displayOrder: 10 },
+        { id: 'hamzat-h1', label: 'Lagos Roots', metaphor: 'Cap', chapter: 'Chapter 01', x: 53, y: 4, displayOrder: 1, lx: 75.71114782110492, ly: 4.0554156352811255 },
+    { id: 'hamzat-h2', label: 'The Systems Lens', metaphor: 'Glasses', chapter: 'Chapter 02', x: 42, y: 9, displayOrder: 2, lx: 23.72416177749215, ly: 9.722921823594373 },
+    { id: 'hamzat-h3', label: 'Timeline of Service', metaphor: 'Wristwatch', chapter: 'Chapter 03', x: 35, y: 24, displayOrder: 3, lx: 5.652964397895595, ly: 25.130982192282453 },
+    { id: 'hamzat-h4', label: 'The Engineer Blueprint', metaphor: 'Torso/Agbada', chapter: 'Chapter 04', x: 66, y: 20, displayOrder: 4, lx: 96.01342694381754, ly: 19.39924419029785 },
+    { id: 'hamzat-h5', label: 'Decisions & Institutions', metaphor: 'Hands', chapter: 'Chapter 05', x: 45, y: 41, displayOrder: 5, lx: 8.115127884127737, ly: 41.973551464829306 },
+    { id: 'hamzat-h6', label: 'The Political Journey', metaphor: 'Collar', chapter: 'Chapter 06', x: 57, y: 16, displayOrder: 6, lx: 91.72457476492245, ly: 13.037783278500665 },
+    { id: 'hamzat-h7', label: 'People & Public Services', metaphor: 'Lapel/Pocket', chapter: 'Chapter 07', x: 52, y: 30, displayOrder: 7, lx: 91.6712799770826, ly: 31.445843647188745 },
+    { id: 'hamzat-h8', label: 'Connecting Lagos', metaphor: 'Belt', chapter: 'Chapter 08', x: 56, y: 49, displayOrder: 8, lx: 94.49349302180639, ly: 47.769521280485264 },
+    { id: 'hamzat-h9', label: 'Everyday Lagos', metaphor: 'Shoes', chapter: 'Chapter 09', x: 66, y: 93, displayOrder: 9, lx: 84, ly: 85 },
+    { id: 'hamzat-h10', label: 'Record & The Lagos Promise', metaphor: 'Full Figure', chapter: 'Chapter 10', x: 66, y: 69, displayOrder: 10, lx: 96.01342694381754, ly: 69.34382855501673 },
   ],
   stories: [
     {

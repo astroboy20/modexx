@@ -77,6 +77,25 @@ const MONUMENTS = {
       { id: 'ekiti-h6', order: 6, metaphor: 'Book at Base',    label: 'The Open Book'    },
     ],
   },
+  zakari: {
+    image: '/ahmed-zakari.png',
+    alt: 'Ahmad Rufai Zakari',
+    portraitFit: 'contain' as const,
+    aspectRatio: 3 / 4,  // typical portrait ratio
+    dataFile: 'lib/data/zakari.ts',
+    hotspots: [
+      { id: 'zakari-h1',  order: 1,  metaphor: 'Cap',           label: 'Jigawa Roots'                 },
+      { id: 'zakari-h2',  order: 2,  metaphor: 'Glasses',       label: 'The Engineering Foundation'   },
+      { id: 'zakari-h3',  order: 3,  metaphor: 'Collar',        label: 'The GE Years'                 },
+      { id: 'zakari-h4',  order: 4,  metaphor: 'Torso/Suit',    label: 'Infrastructure at Presidency' },
+      { id: 'zakari-h5',  order: 5,  metaphor: 'Hands',         label: 'Power and Projects'           },
+      { id: 'zakari-h6',  order: 6,  metaphor: 'Watch',         label: 'Jigawa 2022'                  },
+      { id: 'zakari-h7',  order: 7,  metaphor: 'Lapel',         label: 'Energy Reform'                },
+      { id: 'zakari-h8',  order: 8,  metaphor: 'Belt',          label: 'The 2027 Ticket'              },
+      { id: 'zakari-h9',  order: 9,  metaphor: 'Shoes',         label: 'Legislative Responsibilities' },
+      { id: 'zakari-h10', order: 10, metaphor: 'Full Figure',   label: 'Record & Accountability'      },
+    ],
+  },
 } as const
 
 type MonumentKey = keyof typeof MONUMENTS
@@ -99,6 +118,7 @@ const ACCENT: Record<MonumentKey, string> = {
   hamzat:      '#46a9d8',
   oyebanji:    '#168447',
   'ekiti-logo':'#168447',
+  zakari:      '#168447',
 }
 
 // Default label offset from the dot (in % of image size)
