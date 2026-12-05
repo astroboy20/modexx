@@ -139,13 +139,23 @@ async function renderScorecard(opts: {
   ctx.font = 'bold 18px Arial'
   ctx.textAlign = 'left'
   ctx.fillText('modexx.', PAD, 31)
-  // APC badge
-  ctx.font = 'bold 10px Arial'
-  const bw = ctx.measureText('APC').width + 16
+  // APC logo
+  const apcBadgeH = 24
+  const apcBadgeW = apcBadgeH * 2.6
   ctx.strokeStyle = 'rgba(255,255,255,0.65)'
   ctx.lineWidth = 1.2
-  ctx.strokeRect(W - bw - PAD, 14, bw, 20)
-  ctx.fillText('APC', W - bw - PAD + 8, 27)
+  ctx.strokeRect(W - apcBadgeW - PAD, 14, apcBadgeW, apcBadgeH)
+  try {
+    const apcImg = await loadImage('/All_Progressive_Congress_logo.png')
+    const ps = Math.min(apcBadgeW / apcImg.width, apcBadgeH / apcImg.height)
+    const dw = apcImg.width * ps
+    const dh = apcImg.height * ps
+    ctx.drawImage(apcImg, W - apcBadgeW - PAD + (apcBadgeW - dw) / 2, 14 + (apcBadgeH - dh) / 2, dw, dh)
+  } catch {
+    ctx.font = 'bold 10px Arial'
+    ctx.textAlign = 'center'
+    ctx.fillText('APC', W - apcBadgeW - PAD + apcBadgeW / 2, 27)
+  }
 
   // ── Subject identity ──────────────────────────────────────────────────
   const iy = TOPBAR_H + 12
@@ -423,7 +433,7 @@ export default function ScorecardPreview({
           >
             <div className="sc-top-bar" style={{ background: accentColor }}>
               <div className="sc-wordmark">mod<span>exx</span><span className="sc-dot">.</span></div>
-              <div className="sc-apc-badge">APC</div>
+              <div className="sc-apc-badge"><img src="/All_Progressive_Congress_logo.png" alt="APC" style={{ height: '100%', width: '100%', objectFit: 'contain' }} /></div>
             </div>
 
             <div className="sc-monument-section">
