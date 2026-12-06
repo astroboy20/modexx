@@ -308,7 +308,7 @@ export default function CalibratePage() {
       <div style={{ display: 'flex', alignItems: 'flex-start', minHeight: 'calc(100vh - 95px)' }}>
 
         {/* ── Image panel ── */}
-        <div style={{ padding: 20, flexShrink: 0, userSelect: 'none' }}>
+        <div style={{ padding: 20, flexShrink: 0, userSelect: 'none', overflowY: 'auto', maxHeight: 'calc(100vh - 95px)' }}>
           <div
             ref={imgRef}
             onClick={handleImageClick}
@@ -327,9 +327,8 @@ export default function CalibratePage() {
               alt={monument.alt}
               style={{
                 display: 'block',
-                height: 'calc(100vh - 100px)',
-                width: `calc((100vh - 100px) * ${monument.aspectRatio})`,
-                maxWidth: '46vw',
+                width: `min(42vw, 480px)`,
+                height: 'auto',
                 objectFit: monument.portraitFit,
                 objectPosition: 'center top',
                 background: '#111',
