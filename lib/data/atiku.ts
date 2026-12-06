@@ -8,7 +8,7 @@ export const atikuMonument: Monument = {
   office: 'Former Vice President of Nigeria & 2027 ADC Presidential Candidate',
   scope: 'Vice Presidency · 29 May 1999 — 29 May 2007 · 2027 ADC Candidate',
   accent: 'green',
-  image: '/Atiku-Abubakar.jpg',
+  image: '/akitu-portrait.png',
   intro:
     "Explore the customs career, vice-presidential record, repeated presidential campaigns and 2027 Affordable Life agenda of Atiku Abubakar \u2014 Nigeria\u2019s longest-running presidential aspirant. 10 chapters covering the man from Jada.",
   hotspots: [

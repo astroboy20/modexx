@@ -96,6 +96,25 @@ const MONUMENTS = {
       { id: 'zakari-h10', order: 10, metaphor: 'Full Figure',   label: 'Record & Accountability'      },
     ],
   },
+  atiku: {
+    image: '/akitu-portrait.png',
+    alt: 'Atiku Abubakar',
+    portraitFit: 'cover' as const,
+    aspectRatio: 3 / 4,
+    dataFile: 'lib/data/atiku.ts',
+    hotspots: [
+      { id: 'atiku-h1',  order: 1,  metaphor: 'Cap',           label: 'Jada Beginnings'                   },
+      { id: 'atiku-h2',  order: 2,  metaphor: 'Glasses',       label: 'The Customs Lens'                  },
+      { id: 'atiku-h3',  order: 3,  metaphor: 'Wristwatch',    label: 'The Political Timeline'            },
+      { id: 'atiku-h4',  order: 4,  metaphor: 'Torso/Agbada',  label: 'The Executive Years'               },
+      { id: 'atiku-h5',  order: 5,  metaphor: 'Hands',         label: 'Privatisation & Public Assets'     },
+      { id: 'atiku-h6',  order: 6,  metaphor: 'Collar',        label: 'Political Alliances'               },
+      { id: 'atiku-h7',  order: 7,  metaphor: 'Lapel/Pocket',  label: 'Education & Enterprise'            },
+      { id: 'atiku-h8',  order: 8,  metaphor: 'Belt',          label: 'The Economic Blueprint'            },
+      { id: 'atiku-h9',  order: 9,  metaphor: 'Shoes',         label: 'Affordable Life'                   },
+      { id: 'atiku-h10', order: 10, metaphor: 'Full Figure',   label: 'The 2027 Contest & Accountability' },
+    ],
+  },
 } as const
 
 type MonumentKey = keyof typeof MONUMENTS
@@ -119,6 +138,7 @@ const ACCENT: Record<MonumentKey, string> = {
   oyebanji:    '#168447',
   'ekiti-logo':'#168447',
   zakari:      '#168447',
+  atiku:       '#168447',
 }
 
 // Default label offset from the dot (in % of image size)
