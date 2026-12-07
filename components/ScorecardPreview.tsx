@@ -34,6 +34,7 @@ const ELECTION_CONFIG = {
     cta:           'Vote Tinubu 2027',
     electionDate:  PRESIDENTIAL_ELECTION,
     electionLabel: 'Presidential Election · Jan 16, 2027',
+    emblem:        '/APC.png',
   },
   hamzat: {
     portrait:      '/hamzat-potrait.png',
@@ -41,6 +42,7 @@ const ELECTION_CONFIG = {
     cta:           'Vote Hamzat 2027',
     electionDate:  LAGOS_ELECTION,
     electionLabel: 'Lagos Governorship · Feb 6, 2027',
+    emblem:        '/APC.png',
   },
   oyebanji: {
     portrait:      '/oyebanji-portrait.png',
@@ -48,6 +50,7 @@ const ELECTION_CONFIG = {
     cta:           'Vote Oyebanji 2027',
     electionDate:  EKITI_ELECTION,
     electionLabel: 'Ekiti Governorship · Jun 20, 2026',
+    emblem:        '/APC.png',
   },
   'ekiti-logo': {
     portrait:      '/ekiti-logo.jfif',
@@ -55,6 +58,15 @@ const ELECTION_CONFIG = {
     cta:           'Explore Ekiti',
     electionDate:  EKITI_ELECTION,
     electionLabel: 'Ekiti State · Land of Honour',
+    emblem:        '/ekiti-logo.jfif',
+  },
+  atiku: {
+    portrait:      '/akitu-portrait.png',
+    subjectImg:    '/akitu-portrait.png',
+    cta:           'Vote Atiku 2027',
+    electionDate:  PRESIDENTIAL_ELECTION,
+    electionLabel: 'Presidential Election · Jan 16, 2027',
+    emblem:        '/ndc.webp',
   },
 } as const
 
@@ -95,9 +107,10 @@ async function renderScorecard(opts: {
   const completedDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
   // Load all images up front in parallel
-  const [subjectImg, candImg] = await Promise.all([
+  const [subjectImg, candImg, emblemImg] = await Promise.all([
     loadImage(electionCfg.subjectImg).catch(() => null),
     loadImage(electionCfg.portrait).catch(() => null),
+    loadImage(electionCfg.emblem).catch(() => null),
   ])
 
   // ── Tight layout — calculate height from content ──────────────────────
@@ -139,22 +152,14 @@ async function renderScorecard(opts: {
   ctx.font = 'bold 18px Arial'
   ctx.textAlign = 'left'
   ctx.fillText('modexx.', PAD, 31)
-  // APC logo
-  const apcBadgeH = 24
+  // Party emblem badge
+  const apcBadgeH = 32
   const apcBadgeW = apcBadgeH * 2.6
-  ctx.strokeStyle = 'rgba(255,255,255,0.65)'
-  ctx.lineWidth = 1.2
-  ctx.strokeRect(W - apcBadgeW - PAD, 14, apcBadgeW, apcBadgeH)
-  try {
-    const apcImg = await loadImage('/All_Progressive_Congress_logo.png')
-    const ps = Math.min(apcBadgeW / apcImg.width, apcBadgeH / apcImg.height)
-    const dw = apcImg.width * ps
-    const dh = apcImg.height * ps
-    ctx.drawImage(apcImg, W - apcBadgeW - PAD + (apcBadgeW - dw) / 2, 14 + (apcBadgeH - dh) / 2, dw, dh)
-  } catch {
-    ctx.font = 'bold 10px Arial'
-    ctx.textAlign = 'center'
-    ctx.fillText('APC', W - apcBadgeW - PAD + apcBadgeW / 2, 27)
+  if (emblemImg) {
+    const ps = Math.min(apcBadgeW / emblemImg.width, apcBadgeH / emblemImg.height)
+    const dw = emblemImg.width * ps
+    const dh = emblemImg.height * ps
+    ctx.drawImage(emblemImg, W - apcBadgeW - PAD + (apcBadgeW - dw) / 2, 14 + (apcBadgeH - dh) / 2, dw, dh)
   }
 
   // ── Subject identity ──────────────────────────────────────────────────
@@ -433,7 +438,7 @@ export default function ScorecardPreview({
           >
             <div className="sc-top-bar" style={{ background: accentColor }}>
               <div className="sc-wordmark">mod<span>exx</span><span className="sc-dot">.</span></div>
-              <div className="sc-apc-badge"><img src="/All_Progressive_Congress_logo.png" alt="APC" style={{ height: '100%', width: '100%', objectFit: 'contain' }} /></div>
+              <div className="sc-apc-badge"><img src={electionCfg.emblem} alt="Party logo" style={{ height: '100%', width: '100%', objectFit: 'contain' }} /></div>
             </div>
 
             <div className="sc-monument-section">
