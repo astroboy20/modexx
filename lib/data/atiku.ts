@@ -12,16 +12,16 @@ export const atikuMonument: Monument = {
   intro:
     "Explore the customs career, vice-presidential record, repeated presidential campaigns and 2027 Affordable Life agenda of Atiku Abubakar \u2014 Nigeria\u2019s longest-running presidential aspirant. 10 chapters covering the man from Jada.",
   hotspots: [
-    { id: 'atiku-h1', label: 'Jada Beginnings', metaphor: 'Cap', chapter: 'Chapter 01', x: 50, y: 4, displayOrder: 1, lx: 75, ly: 4 },
-    { id: 'atiku-h2', label: 'The Customs Lens', metaphor: 'Glasses', chapter: 'Chapter 02', x: 40, y: 10, displayOrder: 2, lx: 20, ly: 10 },
-    { id: 'atiku-h3', label: 'The Political Timeline', metaphor: 'Wristwatch', chapter: 'Chapter 03', x: 33, y: 25, displayOrder: 3, lx: 6, ly: 25 },
-    { id: 'atiku-h4', label: 'The Executive Years', metaphor: 'Torso/Agbada', chapter: 'Chapter 04', x: 65, y: 22, displayOrder: 4, lx: 94, ly: 20 },
-    { id: 'atiku-h5', label: 'Privatisation & Public Assets', metaphor: 'Hands', chapter: 'Chapter 05', x: 44, y: 42, displayOrder: 5, lx: 8, ly: 42 },
-    { id: 'atiku-h6', label: 'Political Alliances', metaphor: 'Collar', chapter: 'Chapter 06', x: 56, y: 15, displayOrder: 6, lx: 90, ly: 13 },
-    { id: 'atiku-h7', label: 'Education & Enterprise', metaphor: 'Lapel/Pocket', chapter: 'Chapter 07', x: 52, y: 31, displayOrder: 7, lx: 92, ly: 31 },
-    { id: 'atiku-h8', label: 'The Economic Blueprint', metaphor: 'Belt', chapter: 'Chapter 08', x: 55, y: 50, displayOrder: 8, lx: 93, ly: 48 },
-    { id: 'atiku-h9', label: 'Affordable Life', metaphor: 'Shoes', chapter: 'Chapter 09', x: 55, y: 90, displayOrder: 9, lx: 84, ly: 85 },
-    { id: 'atiku-h10', label: 'The 2027 Contest & Accountability', metaphor: 'Full Figure', chapter: 'Chapter 10', x: 65, y: 70, displayOrder: 10, lx: 94, ly: 69 },
+    { id: 'atiku-h1', label: 'Jada Beginnings', metaphor: 'Cap', chapter: 'Chapter 01', x: 53, y: 3, displayOrder: 1, lx: 84.45198641513076, ly: 3.2024336586600506 },
+    { id: 'atiku-h2', label: 'The Customs Lens', metaphor: 'Glasses', chapter: 'Chapter 02', x: 56, y: 8, displayOrder: 2, lx: 85.38245004357218, ly: 8.871681350578353 },
+    { id: 'atiku-h3', label: 'The Political Timeline', metaphor: 'Wristwatch', chapter: 'Chapter 03', x: 67, y: 40, displayOrder: 3, lx: 90.3807945660523, ly: 39.88163703510593 },
+    { id: 'atiku-h4', label: 'The Executive Years', metaphor: 'Torso/Agbada', chapter: 'Chapter 04', x: 64, y: 46, displayOrder: 4, lx: 80.55132453990899, ly: 42.701327354273715 },
+    { id: 'atiku-h5', label: 'Privatisation & Public Assets', metaphor: 'Hands', chapter: 'Chapter 05', x: 50, y: 41, displayOrder: 5, lx: 6.327816127554385, ly: 41.7112830388013 },
+    { id: 'atiku-h6', label: 'Political Alliances', metaphor: 'Collar', chapter: 'Chapter 06', x: 43, y: 14, displayOrder: 6, lx: 7.192054339476975, ly: 13.605088367207479 },
+    { id: 'atiku-h7', label: 'Education & Enterprise', metaphor: 'Lapel/Pocket', chapter: 'Chapter 07', x: 58, y: 30, displayOrder: 7, lx: 90.27980096375418, ly: 28.913716697461346 },
+    { id: 'atiku-h8', label: 'The Economic Blueprint', metaphor: 'Belt', chapter: 'Chapter 08', x: 53, y: 49, displayOrder: 8, lx: 8.500001578930956, ly: 52.06194671593815 },
+    { id: 'atiku-h9', label: 'Affordable Life', metaphor: 'Shoes', chapter: 'Chapter 09', x: 70, y: 94, displayOrder: 9, lx: 95.03642366329916, ly: 92.36061936166443 },
+    { id: 'atiku-h10', label: 'The 2027 Contest & Accountability', metaphor: 'Full Figure', chapter: 'Chapter 10', x: 72, y: 67, displayOrder: 10, lx: 94.75993365458473, ly: 66.88163703510594 },
   ],
   stories: [
     {
