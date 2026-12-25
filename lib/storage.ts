@@ -88,6 +88,17 @@ export function resetExploration(slug: string): void {
 
 // ── Quiz Attempt ───────────────────────────────────────────────────────────
 
+export type GameType = 'quiz' | 'jigsaw'
+
+export interface JigsawAttemptStats {
+  cols: number
+  rows: number
+  pieces: number
+  mistakes: number
+  hints: number
+  placedIds: number[]
+}
+
 export interface QuizAttempt {
   id: string
   monumentSlug: string
@@ -100,6 +111,26 @@ export interface QuizAttempt {
   correctCount: number
   status: 'in_progress' | 'completed'
   attemptNumber?: number // which retake this is (1-based)
+  // Which game this attempt belongs to. Absent on attempts saved before the
+  // jigsaw game existed — those are always option-based quizzes.
+  gameType?: GameType
+  jigsaw?: JigsawAttemptStats // present when gameType === 'jigsaw'
+}
+
+// Legacy attempts (saved before game types existed) are quizzes.
+export function getAttemptGameType(attempt: Pick<QuizAttempt, 'gameType'> | null | undefined): GameType {
+  return attempt?.gameType ?? 'quiz'
+}
+
+// The game the player played most recently for a monument — used to pre-select
+// that same game on retake (they can still switch to the other one).
+export function getLastPlayedGameType(slug: string): GameType | null {
+  const active = getActiveAttempt(slug)
+  if (active?.status === 'completed') return getAttemptGameType(active)
+  const lastCompleted = getAttemptHistory(slug).find((a) => a.status === 'completed')
+  if (lastCompleted) return getAttemptGameType(lastCompleted)
+  if (active) return getAttemptGameType(active)
+  return null
 }
 
 const ACTIVE_ATTEMPT_KEY  = (slug: string) => `modexx_attempt_${slug}`

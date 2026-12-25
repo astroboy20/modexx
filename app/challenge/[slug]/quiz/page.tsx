@@ -15,6 +15,8 @@ import {
   generateId,
   getUsedQuestionIds,
   getAttemptCount,
+  getAttemptHistory,
+  getAttemptGameType,
   type QuizAttempt,
 } from '@/lib/storage'
 import { getClientSession } from '@/lib/session-client'
@@ -57,13 +59,20 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
     // If a completed attempt exists in storage (returning player who didn't use the replay button),
     // save it to history and clear it so a fresh attempt can begin.
     if (existing?.status === 'completed') {
-      addToHistory(existing)
+      if (!getAttemptHistory(slug).some((a) => a.id === existing.id)) {
+        addToHistory(existing)
+      }
       clearActiveAttempt(slug)
     }
 
     setUserRole(player.userRole)
 
-    let currentAttempt = existing?.status === 'in_progress' ? existing : null
+    // Only resume an in-progress attempt if it is a quiz attempt — an abandoned
+    // jigsaw attempt is discarded when the player switches games.
+    if (existing?.status === 'in_progress' && getAttemptGameType(existing) !== 'quiz') {
+      clearActiveAttempt(slug)
+    }
+    let currentAttempt = existing?.status === 'in_progress' && getAttemptGameType(existing) === 'quiz' ? existing : null
     let qs: Question[]
 
     if (currentAttempt && currentAttempt.status === 'in_progress') {
@@ -142,6 +151,7 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
 
     const completed: QuizAttempt = {
       ...attempt,
+      gameType: 'quiz',
       answers,
       submittedAt: now.toISOString(),
       score,

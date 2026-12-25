@@ -7,9 +7,10 @@ import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, Trophy, Share2, RotateCcw
 import { toast } from 'sonner'
 import { getMonument } from '@/lib/data/index'
 import type { Monument, Question } from '@/lib/data/index'
-import { getActiveAttempt, clearActiveAttempt, getBestAttempt, getAttemptHistory, getCumulativeScore, getAttemptCount, type QuizAttempt } from '@/lib/storage'
+import { getActiveAttempt, clearActiveAttempt, getBestAttempt, getAttemptHistory, getCumulativeScore, getAttemptCount, getAttemptGameType, type QuizAttempt } from '@/lib/storage'
 import { getClientSession } from '@/lib/session-client'
 import { calculateScore, MAX_ATTEMPTS, MAX_SCORE_PER_ATTEMPT } from '@/lib/quiz'
+import { JIGSAW_MISTAKE_PENALTY, JIGSAW_HINT_PENALTY, formatClock } from '@/lib/jigsaw'
 import ScorecardPreview, { renderScorecard, ELECTION_CONFIG, daysUntil } from '@/components/ScorecardPreview'
 import SiteHeader from '@/components/SiteHeader'
 
@@ -62,7 +63,9 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
 
     const qMap = Object.fromEntries(m.questions.map((q) => [q.id, q]))
     const qs = a.assignedQuestionIds.map((id) => qMap[id]).filter(Boolean)
-    const { results: r } = calculateScore(qs, a.answers)
+    const { results: r } = getAttemptGameType(a) === 'jigsaw'
+      ? { results: {} as Record<string, boolean> }
+      : calculateScore(qs, a.answers)
 
     // Persona D: compute personal best from history (excluding current attempt)
     const history = getAttemptHistory(slug).filter(
@@ -94,7 +97,9 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
       return
     }
     clearActiveAttempt(monument.slug)
-    router.push(`/challenge/${monument.slug}/quiz`)
+    // Retakes go back to the challenge setup, where the game they just played
+    // is pre-selected — they can retake it or switch to the other game.
+    router.push(`/challenge/${monument.slug}/instructions`)
   }
 
   async function handleShare() {
@@ -123,10 +128,13 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
         attemptNumber: attemptCount,
       })
 
+      const isJigsawResult = getAttemptGameType(attempt) === 'jigsaw'
       const shareText = [
         `🏛 ${monument.name}`,
         ``,
-        `I scored ${attempt.score}/100 pts this attempt · ${cumulativeScore}/1,000 total — ${attempt.correctCount}/10 correct${rank ? ` · Ranked #${rank}` : ''}.`,
+        isJigsawResult
+          ? `I completed the jigsaw in ${formatClock(completionSecs)} — ${attempt.score}/100 pts this attempt · ${cumulativeScore}/1,000 total${rank ? ` · Ranked #${rank}` : ''}.`
+          : `I scored ${attempt.score}/100 pts this attempt · ${cumulativeScore}/1,000 total — ${attempt.correctCount}/10 correct${rank ? ` · Ranked #${rank}` : ''}.`,
         ``,
         `🗳 ${electionCfg.cta} — ${countdown}`,
         ``,
@@ -169,6 +177,8 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
     : 0
   const mins = Math.floor(completionSeconds / 60)
   const secs = completionSeconds % 60
+  const isJigsaw = getAttemptGameType(attempt) === 'jigsaw'
+  const jigsawStats = attempt.jigsaw
 
   return (
     <main className="results-page">
@@ -192,7 +202,17 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
               <span className="results-score-denom">/ {MAX_SCORE_PER_ATTEMPT}</span>
             </div>
             <div className="results-meta-row">
-              <span>{attempt.correctCount}/10 correct</span><span>·</span>
+              {isJigsaw ? (
+                <>
+                  <span>Jigsaw complete</span><span>·</span>
+                  <span>{jigsawStats?.pieces ?? 12} pieces</span><span>·</span>
+                  <span>{jigsawStats?.mistakes ?? 0} mistakes</span><span>·</span>
+                  <span>{jigsawStats?.hints ?? 0} peeks</span>
+                </>
+              ) : (
+                <span>{attempt.correctCount}/10 correct</span>
+              )}
+              <span>·</span>
               <span>{mins}m {secs}s</span>
               {rank && <><span>·</span><span>Rank #{rank}</span></>}
             </div>
@@ -248,6 +268,24 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
             <Link href={`/leaderboard/${monument.slug}`} className="button" style={{ background: 'var(--soft)' }}><Trophy size={16} /> Leaderboard</Link>
           </div>
 
+          {isJigsaw ? (
+            <div className="answer-review">
+              <h2 className="answer-review-title">Jigsaw summary</h2>
+              <div className="answer-item" style={{ borderLeftColor: accentColor, display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={monument.image} alt={`Completed portrait of ${monument.subject}`} style={{ width: 140, height: 190, objectFit: monument.portraitFit ?? 'cover', objectPosition: monument.imagePosition ?? 'top center', border: '1px solid var(--line)' }} />
+                <div style={{ flex: 1, minWidth: 220 }}>
+                  <p className="answer-question">The portrait of {monument.subject}, reassembled piece by piece.</p>
+                  <p className="answer-explanation" style={{ borderTop: 'none', paddingTop: 0 }}>
+                    <strong>Score breakdown:</strong> 100 − {jigsawStats?.mistakes ?? 0} mistakes × {JIGSAW_MISTAKE_PENALTY} − {jigsawStats?.hints ?? 0} peeks × {JIGSAW_HINT_PENALTY} = {attempt.score} pts
+                  </p>
+                  <p className="answer-explanation" style={{ borderTop: 'none', paddingTop: 0 }}>
+                    <strong>Time:</strong> {formatClock(completionSeconds)} · <strong>Pieces placed:</strong> {jigsawStats?.placedIds.length ?? jigsawStats?.pieces ?? 12}/{jigsawStats?.pieces ?? 12}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="answer-review">
             <h2 className="answer-review-title">Answer review</h2>
             <div className="answer-list">
@@ -285,6 +323,7 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
               })}
             </div>
           </div>
+          )}
 
           <div className="results-bottom-cta">
             <Link href={`/leaderboard/${monument.slug}`} className="button button-dark"><Trophy size={16} /> View leaderboard <ArrowRight size={16} /></Link>

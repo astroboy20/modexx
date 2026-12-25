@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Lock, CheckCircle2, HelpCircle, Trophy } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Lock, CheckCircle2, HelpCircle, Trophy, Puzzle, ListChecks, MousePointerClick, RotateCcw } from 'lucide-react'
 import { getMonument } from '@/lib/data/index'
 import type { Monument } from '@/lib/data/index'
-import { getExploredHotspots, getBestAttempt, getAttemptCount, getCumulativeScore, type QuizAttempt } from '@/lib/storage'
+import { getExploredHotspots, getBestAttempt, getAttemptCount, getCumulativeScore, getLastPlayedGameType, getAttemptGameType, type QuizAttempt, type GameType } from '@/lib/storage'
 import { getClientSession } from '@/lib/session-client'
 import { MAX_ATTEMPTS, MAX_SCORE_PER_ATTEMPT } from '@/lib/quiz'
+import { JIGSAW_PIECES } from '@/lib/jigsaw'
 import SiteHeader from '@/components/SiteHeader'
 
 export default function InstructionsPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -21,6 +22,10 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
   const [bestAttempt, setBestAttempt] = useState<QuizAttempt | null>(null)
   const [attemptCount, setAttemptCount] = useState(0)
   const [cumulativeScore, setCumulativeScore] = useState(0)
+  // Game choice: on a retake the previously played game is pre-selected
+  // (null for first-timers, who pick explicitly), but can be switched.
+  const [lastGame, setLastGame] = useState<GameType | null>(null)
+  const [selectedGame, setSelectedGame] = useState<GameType | null>(null)
 
   useEffect(() => {
     const m = getMonument(slug)
@@ -42,6 +47,9 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
     setBestAttempt(best)
     setAttemptCount(count)
     setCumulativeScore(cumulative)
+    const last = getLastPlayedGameType(slug)
+    setLastGame(last)
+    setSelectedGame(last)
     setReady(true)
   }, [slug, router])
 
@@ -75,7 +83,9 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
               <Trophy size={18} style={{ color: accentColor, flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <p className="status-label">Best attempt: <strong style={{ color: accentColor }}>{bestAttempt.score} / {MAX_SCORE_PER_ATTEMPT} pts</strong></p>
-                <p className="status-desc">{bestAttempt.correctCount}/10 correct · {attemptCount} of {MAX_ATTEMPTS} attempts used</p>
+                <p className="status-desc">{getAttemptGameType(bestAttempt) === 'jigsaw'
+                  ? `Jigsaw completed · ${bestAttempt.jigsaw?.pieces ?? JIGSAW_PIECES} pieces · ${attemptCount} of ${MAX_ATTEMPTS} attempts used`
+                  : `${bestAttempt.correctCount}/10 correct · ${attemptCount} of ${MAX_ATTEMPTS} attempts used`}</p>
                 {attemptCount > 0 && (
                   <div style={{ marginTop: 6 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginBottom: 3 }}>
@@ -109,14 +119,77 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
             )}
           </div>
 
+          {/* Game choice — available once every chapter is explored */}
+          {!locked && (
+            <div className="game-choice">
+              <h2 className="game-choice-title">Choose your game</h2>
+              <p className="game-choice-hint">
+                {lastGame
+                  ? <>Last time you played the <strong>{lastGame === 'jigsaw' ? 'Jigsaw' : 'Option Quiz'}</strong> — retake it below, or switch to the other game.</>
+                  : <>You&apos;ve finished every chapter. Pick how you want to prove it — both games score up to {MAX_SCORE_PER_ATTEMPT} pts per attempt and share your {MAX_ATTEMPTS} attempts.</>}
+              </p>
+              <div className="game-choice-grid" role="radiogroup" aria-label="Choose a game">
+                {([
+                  {
+                    type: 'quiz' as GameType,
+                    name: 'Option Quiz',
+                    desc: 'Ten questions from the chapters you explored. Pick the right answer for each — fresh questions on every retake.',
+                    meta: `10 questions · ${MAX_SCORE_PER_ATTEMPT} pts`,
+                    icon: <ListChecks size={20} style={{ color: accentColor }} />,
+                    media: null,
+                  },
+                  {
+                    type: 'jigsaw' as GameType,
+                    name: 'Jigsaw Puzzle',
+                    desc: `Drag or tap the shuffled pieces to rebuild the portrait of ${monument.subject}. Wrong drops and peeks cost points.`,
+                    meta: `${JIGSAW_PIECES} pieces · ${MAX_SCORE_PER_ATTEMPT} pts`,
+                    icon: <Puzzle size={20} style={{ color: accentColor }} />,
+                    media: monument.image,
+                  },
+                ]).map((game) => {
+                  const selected = selectedGame === game.type
+                  return (
+                    <button
+                      key={game.type}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setSelectedGame(game.type)}
+                      className={`game-choice-card${selected ? ' game-choice-card--selected' : ''}`}
+                      style={selected ? { borderColor: accentColor, color: accentColor } : {}}
+                    >
+                      {selected && <span className="game-choice-check"><CheckCircle2 size={16} style={{ color: accentColor }} /></span>}
+                      <span className="game-choice-media">
+                        {game.media
+                          ? <img src={game.media} alt={`Portrait of ${monument.subject} — jigsaw picture`} />
+                          : game.icon}
+                      </span>
+                      <span className="game-choice-body" style={{ display: 'block' }}>
+                        {lastGame === game.type && <span className="game-choice-last">You played this last time</span>}
+                        <span className="game-choice-name">{game.icon}{game.name}</span>
+                        <span className="game-choice-desc" style={{ display: 'block' }}>{game.desc}</span>
+                        <span className="game-choice-meta">{game.meta}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="instructions-rules">
             <div className="rules-grid">
-              {[
+              {(selectedGame === 'jigsaw' ? [
+                { icon: <Puzzle size={22} style={{ color: accentColor }} />, title: `${JIGSAW_PIECES} puzzle pieces` },
+                { icon: <MousePointerClick size={22} style={{ color: accentColor }} />, title: 'Drag or tap to place' },
+                { icon: <CheckCircle2 size={22} style={{ color: accentColor }} />, title: `${MAX_SCORE_PER_ATTEMPT} pts per attempt` },
+                { icon: <RotateCcw size={22} style={{ color: accentColor }} />, title: `${MAX_ATTEMPTS} retakes max` },
+              ] : [
                 { icon: <HelpCircle size={22} style={{ color: accentColor }} />, title: '10 questions' },
                 { icon: <Trophy size={22} style={{ color: accentColor }} />, title: '10 pts each' },
                 { icon: <CheckCircle2 size={22} style={{ color: accentColor }} />, title: `${MAX_SCORE_PER_ATTEMPT} pts per attempt` },
                 { icon: <Trophy size={22} style={{ color: accentColor }} />, title: `${MAX_ATTEMPTS} retakes max` },
-              ].map((rule) => (
+              ]).map((rule) => (
                 <div className="rule-card" key={rule.title}>
                   {rule.icon}
                   <h3>{rule.title}</h3>
@@ -124,7 +197,9 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
               ))}
             </div>
             <p style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>
-              Scores accumulate across retakes — max 1,000 pts total. Each retake shows fresh questions.
+              {selectedGame === 'jigsaw'
+                ? 'Scores accumulate across retakes — max 1,000 pts total. Each wrong drop costs 2 pts and each peek at the portrait costs 5 pts.'
+                : 'Scores accumulate across retakes — max 1,000 pts total. Each retake shows fresh questions.'}
             </p>
           </div>
 
@@ -140,11 +215,15 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
                   View leaderboard <ArrowRight size={16} />
                 </Link>
               </div>
+            ) : !selectedGame ? (
+              <button type="button" className="button button-primary" disabled>
+                Choose a game above to begin
+              </button>
             ) : (
-              <Link href={`/challenge/${monument.slug}/quiz`} className="button button-primary">
+              <Link href={`/challenge/${monument.slug}/${selectedGame === 'jigsaw' ? 'jigsaw' : 'quiz'}`} className="button button-primary">
                 {bestAttempt
-                  ? <>Retake ({MAX_ATTEMPTS - attemptCount} left) <ArrowRight size={16} /></>
-                  : <>Start the challenge <ArrowRight size={16} /></>}
+                  ? <>Retake the {selectedGame === 'jigsaw' ? 'jigsaw' : 'quiz'} ({MAX_ATTEMPTS - attemptCount} left) <ArrowRight size={16} /></>
+                  : <>Start the {selectedGame === 'jigsaw' ? 'jigsaw' : 'challenge'} <ArrowRight size={16} /></>}
               </Link>
             )}
             <Link href={`/leaderboard/${monument.slug}`} className="text-link">

@@ -224,6 +224,87 @@ a { color:inherit; text-decoration:none; }
 .score-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
 .score-row:last-child { border-bottom:none; }
 .instructions-cta { display:flex; flex-wrap:wrap; align-items:center; gap:20px; margin-bottom:24px; }
+.button:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Game-type choice (option quiz vs jigsaw) */
+.game-choice { margin-bottom:32px; }
+.game-choice-title { font-size:16px; font-weight:800; letter-spacing:-.3px; margin-bottom:6px; }
+.game-choice-hint { font-size:13px; color:var(--muted); line-height:1.5; margin:0 0 16px; }
+.game-choice-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.game-choice-card { position:relative; text-align:left; padding:0; border:1.5px solid var(--line); background:var(--paper); cursor:pointer; overflow:hidden; transition:border-color 180ms, box-shadow 180ms; font-family:inherit; color:inherit; }
+.game-choice-card:hover { border-color:var(--ink); }
+.game-choice-card:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.game-choice-card--selected { box-shadow:0 0 0 1px currentColor inset; }
+.game-choice-media { height:110px; background:var(--soft); overflow:hidden; display:grid; place-items:center; }
+.game-choice-media img { width:100%; height:100%; object-fit:cover; object-position:top center; display:block; }
+.game-choice-media > svg { width:44px; height:44px; }
+.game-choice-body { padding:16px 18px 18px; }
+.game-choice-name { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:800; letter-spacing:-.3px; margin-bottom:6px; }
+.game-choice-desc { font-size:13px; color:var(--muted); line-height:1.5; margin:0 0 10px; }
+.game-choice-meta { font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); }
+.game-choice-badge { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; padding:3px 8px; }
+.game-choice-check { position:absolute; top:10px; right:10px; width:26px; height:26px; border-radius:50%; background:var(--paper); display:grid; place-items:center; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+.game-choice-last { display:inline-block; font-size:10px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+@media (max-width:600px) { .game-choice-grid { grid-template-columns:1fr; } }
+
+/* ── Jigsaw ─────────────────────────────────────────────────────────────── */
+.jigsaw-page { min-height:100vh; background:var(--paper); }
+.jigsaw-body { max-width:900px; margin:auto; padding:32px 20px 90px; }
+.jigsaw-stats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+.jigsaw-stat { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:700; padding:8px 13px; border:1px solid var(--line); background:var(--soft); }
+.jigsaw-progress { height:5px; border-radius:3px; background:var(--line); overflow:hidden; margin-bottom:26px; }
+.jigsaw-progress-fill { height:100%; border-radius:3px; transition:width 300ms ease-out; }
+.jigsaw-layout { display:grid; grid-template-columns:1fr 240px; gap:28px; align-items:start; }
+.jigsaw-board { display:grid; gap:2px; padding:2px; background:var(--line); border:1px solid var(--line); margin:0 auto; width:100%; }
+.jigsaw-slot { position:relative; padding:0; border:none; background:var(--soft); overflow:hidden; display:block; }
+.jigsaw-slot--empty { cursor:pointer; background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px); background-size:22px 22px; }
+.jigsaw-slot--empty:hover { background-color:#eef3ef; }
+.jigsaw-slot--placed { cursor:default; }
+.jigsaw-slot--wrong { animation:jigsaw-shake 320ms ease-out; box-shadow:inset 0 0 0 3px var(--red); }
+@keyframes jigsaw-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+.jigsaw-piece-fill { position:absolute; inset:0; }
+.jigsaw-side { display:flex; flex-direction:column; gap:14px; }
+.jigsaw-preview { border:1px solid var(--line); background:var(--soft); padding:10px; }
+.jigsaw-preview img { width:100%; display:block; }
+.jigsaw-preview-label { font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin:0 0 8px; text-align:center; }
+.jigsaw-preview-hidden { min-height:120px; display:grid; place-items:center; color:var(--muted); font-size:12px; text-align:center; padding:16px; }
+.jigsaw-actions { display:flex; flex-direction:column; gap:8px; }
+.jigsaw-actions .button { justify-content:center; height:44px; }
+.jigsaw-help { font-size:12px; color:var(--muted); line-height:1.6; margin:0; }
+.jigsaw-tray-title { font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin:26px 0 10px; }
+.jigsaw-tray { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.jigsaw-piece { position:relative; padding:0; border:2px solid transparent; background:var(--soft); cursor:grab; touch-action:none; overflow:hidden; display:block; width:100%; }
+.jigsaw-piece:active { cursor:grabbing; }
+.jigsaw-piece:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.jigsaw-piece--selected { border-color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.25); }
+.jigsaw-piece--dragging-src { opacity:.25; }
+.jigsaw-piece--wrong { animation:jigsaw-shake 320ms ease-out; border-color:var(--red); }
+.jigsaw-drag-clone { position:fixed; z-index:200; pointer-events:none; opacity:.92; box-shadow:0 14px 32px rgba(0,0,0,.35); transform:translate(-50%,-50%); }
+.jigsaw-complete { margin-top:28px; border:2px solid; padding:28px; text-align:center; background:var(--paper); }
+.jigsaw-complete h2 { font-size:26px; letter-spacing:-.5px; margin:0 0 8px; }
+.jigsaw-complete p { color:var(--muted); font-size:14px; line-height:1.6; margin:0 0 18px; }
+.jigsaw-complete-stats { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+.jigsaw-tray-wrap { display:contents; }
+@media (max-width:800px) {
+  .jigsaw-layout { grid-template-columns:1fr; }
+  .jigsaw-layout > * { min-width:0; } /* stop the nowrap tray blowing out the column */
+  .jigsaw-tray-wrap { min-width:0; }
+  .jigsaw-side { order:2; }
+  .jigsaw-actions { flex-direction:row; flex-wrap:wrap; }
+  .jigsaw-actions .button { flex:1; min-width:140px; }
+  /* Sticky tray: pieces stay pinned to the bottom of the screen on phones while
+     the board scrolls above them, so board + tray are visible together.
+     Scoped to <=800px — desktop layout is unchanged. No spacer needed: the
+     tray sticks within its own column and scrolls away with it at the end. */
+  .jigsaw-tray-wrap { display:block; position:sticky; bottom:0; z-index:40; background:var(--paper); border-top:1px solid var(--line); box-shadow:0 -10px 26px rgba(0,0,0,.10); padding:4px 2px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .jigsaw-tray-title { margin-top:6px; }
+  /* One horizontally-scrolling row keeps the sticky tray short (~120px) so it
+     never buries the board. touch-action: pan-x lets a sideways swipe scroll
+     the tray (drag is cancelled then), while upward drags still move pieces. */
+  .jigsaw-tray { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:8px; padding-bottom:4px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+  .jigsaw-piece { flex:0 0 auto; width:min(22vw, 84px); touch-action:pan-x; }
+}
+@media (prefers-reduced-motion:reduce) { .jigsaw-slot--wrong,.jigsaw-piece--wrong { animation:none; } }
 .instructions-demo-note { font-size:11px; color:var(--muted); }
 @media (max-width:600px) { .rules-grid { grid-template-columns:1fr; } .score-table-grid { grid-template-columns:1fr; } }
 
