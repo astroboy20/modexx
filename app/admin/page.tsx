@@ -184,7 +184,7 @@ export default function AdminPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif' }}>
-      <div style={{
+      <div className="admin-nav" style={{
         background: '#fff', borderBottom: '1px solid #e2e8f0',
         padding: '0 24px', height: '56px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -198,7 +198,7 @@ export default function AdminPage() {
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           {lastRefresh && (
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+            <span className="admin-updated" style={{ fontSize: '12px', color: '#94a3b8' }}>
               Updated {lastRefresh.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
@@ -219,13 +219,13 @@ export default function AdminPage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px' }}>
+      <div className="admin-shell" style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px' }}>
         <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '14px', marginBottom: '24px' }}>
+            <div className="admin-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '14px', marginBottom: '24px' }}>
               {stats.map((s) => (
-                <div key={s.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px 20px' }}>
+                <div key={s.label} className="admin-stat-card" style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px 20px' }}>
                   <p style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '8px' }}>{s.label}</p>
-                  <p style={{ fontSize: '26px', fontWeight: 700, color: s.color, margin: 0 }}>{s.value}</p>
+                  <p className="admin-stat-value" style={{ fontSize: '26px', fontWeight: 700, color: s.color, margin: 0 }}>{s.value}</p>
                 </div>
               ))}
             </div>
@@ -238,7 +238,7 @@ export default function AdminPage() {
                   Organizer-created monuments will show their creator here once the creator tooling is built; until then monuments are hard-coded in the codebase.
                 </p>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '760px' }}>
+                  <table className="admin-card-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '760px' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                         {['Monument', 'Created by', 'Explored by', 'Completed', 'Option Quiz', 'Jigsaw', 'With voter card', 'Total score'].map((h) => (
@@ -249,14 +249,14 @@ export default function AdminPage() {
                     <tbody>
                       {monuments.map((m) => (
                         <tr key={m.slug} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                          <td style={{ padding: '10px', fontWeight: 600 }}>{m.name} <span style={{ color: '#cbd5e1', fontWeight: 400, fontSize: '11px' }}>({m.slug})</span></td>
-                          <td style={{ padding: '10px', color: '#64748b' }}>{m.createdBy ? `@${m.createdBy}` : 'System (hard-coded)'}</td>
-                          <td style={{ padding: '10px' }}>{m.explorers} participant{m.explorers === 1 ? '' : 's'}</td>
-                          <td style={{ padding: '10px' }}>{m.completers}</td>
-                          <td style={{ padding: '10px' }}>{m.quizAttempts} attempt{m.quizAttempts === 1 ? '' : 's'}</td>
-                          <td style={{ padding: '10px' }}>{m.jigsawAttempts} attempt{m.jigsawAttempts === 1 ? '' : 's'}</td>
-                          <td style={{ padding: '10px' }}>{m.playersWithVin}</td>
-                          <td style={{ padding: '10px', fontWeight: 700, color: ACCENT }}>{m.totalScore.toLocaleString()}</td>
+                          <td data-label="Monument" style={{ padding: '10px', fontWeight: 600 }}>{m.name} <span style={{ color: '#cbd5e1', fontWeight: 400, fontSize: '11px' }}>({m.slug})</span></td>
+                          <td data-label="Created by" style={{ padding: '10px', color: '#64748b' }}>{m.createdBy ? `@${m.createdBy}` : 'System (hard-coded)'}</td>
+                          <td data-label="Explored by" style={{ padding: '10px' }}>{m.explorers} participant{m.explorers === 1 ? '' : 's'}</td>
+                          <td data-label="Completed" style={{ padding: '10px' }}>{m.completers}</td>
+                          <td data-label="Option Quiz" style={{ padding: '10px' }}>{m.quizAttempts} attempt{m.quizAttempts === 1 ? '' : 's'}</td>
+                          <td data-label="Jigsaw" style={{ padding: '10px' }}>{m.jigsawAttempts} attempt{m.jigsawAttempts === 1 ? '' : 's'}</td>
+                          <td data-label="With voter card" style={{ padding: '10px' }}>{m.playersWithVin}</td>
+                          <td data-label="Total score" style={{ padding: '10px', fontWeight: 700, color: ACCENT }}>{m.totalScore.toLocaleString()}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -272,7 +272,7 @@ export default function AdminPage() {
               </p>
             )}
 
-            <div style={{
+            <div className="admin-toolbar" style={{
               background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px',
               padding: '14px 16px', marginBottom: '12px',
               display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center',
@@ -318,7 +318,7 @@ export default function AdminPage() {
                 <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', fontSize: '14px' }}>No users match your filters.</div>
               ) : (
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', minWidth: '980px' }}>
+                  <table className="admin-card-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px', minWidth: '980px' }}>
                     <thead>
                       <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                         <th style={{ ...thStyle, width: '40px' }}>#</th>
@@ -342,15 +342,15 @@ export default function AdminPage() {
                               style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}
                               onClick={() => toggleExpanded(p.playerId)}
                             >
-                              <td style={{ padding: '13px 16px', color: '#94a3b8', fontSize: '12px' }}>{i + 1}</td>
-                              <td style={{ padding: '13px 16px' }}>
+                              <td className="admin-col-index" style={{ padding: '13px 16px', color: '#94a3b8', fontSize: '12px' }}>{i + 1}</td>
+                              <td data-label="User" style={{ padding: '13px 16px' }}>
                                 <div style={{ fontWeight: 600, color: '#111' }}>@{p.displayName}</div>
                                 <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
                                   {p.userRole} · registered {fmtDate(p.registeredAt)}
                                 </div>
                                 <div style={{ fontSize: '10px', color: '#cbd5e1', fontFamily: 'monospace' }}>{p.playerId}</div>
                               </td>
-                              <td style={{ padding: '13px 16px' }}>
+                              <td data-label="Games played" style={{ padding: '13px 16px' }}>
                                 {p.hasPlayed ? (
                                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                                     {p.quizAttempts > 0 && <GameBadge type="quiz" count={p.quizAttempts} />}
@@ -365,7 +365,7 @@ export default function AdminPage() {
                                   <span style={{ color: '#94a3b8', fontSize: '12px' }}>Not played yet</span>
                                 )}
                               </td>
-                              <td style={{ padding: '13px 16px' }}>
+                              <td data-label="Monuments" style={{ padding: '13px 16px' }}>
                                 {p.monuments.length ? (
                                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                                     {p.monuments.map((m) => (
@@ -376,25 +376,25 @@ export default function AdminPage() {
                                   </div>
                                 ) : <span style={{ color: '#cbd5e1' }}>—</span>}
                               </td>
-                              <td style={{ padding: '13px 16px', color: '#374151' }}>{p.totalAttempts || '—'}</td>
-                              <td style={{ padding: '13px 16px', fontWeight: 700, color: p.hasPlayed ? ACCENT : '#cbd5e1' }}>{p.hasPlayed ? p.totalScore : '—'}</td>
-                              <td style={{ padding: '13px 16px' }}>
+                              <td data-label="Attempts" style={{ padding: '13px 16px', color: '#374151' }}>{p.totalAttempts || '—'}</td>
+                              <td data-label="Total score" style={{ padding: '13px 16px', fontWeight: 700, color: p.hasPlayed ? ACCENT : '#cbd5e1' }}>{p.hasPlayed ? p.totalScore : '—'}</td>
+                              <td data-label="Voter card (VIN)" style={{ padding: '13px 16px' }}>
                                 {latestVin ? (
                                   <span style={{ fontFamily: 'monospace', fontSize: '12px', background: '#f0fdf4', color: '#166534', padding: '3px 8px', borderRadius: '4px', letterSpacing: '0.04em' }}>{latestVin}</span>
                                 ) : (
                                   <span style={{ color: '#cbd5e1', fontSize: '12px' }}>Not provided</span>
                                 )}
                               </td>
-                              <td style={{ padding: '13px 16px', color: '#64748b', fontSize: '12px' }}>{fmtDate(p.lastPlayedAt)}</td>
-                              <td style={{ padding: '13px 16px', color: '#94a3b8', fontSize: '16px' }}>{isOpen ? '▾' : '▸'}</td>
+                              <td data-label="Last played" style={{ padding: '13px 16px', color: '#64748b', fontSize: '12px' }}>{fmtDate(p.lastPlayedAt)}</td>
+                              <td className="admin-col-toggle" style={{ padding: '13px 16px', color: '#94a3b8', fontSize: '16px' }}>{isOpen ? '▾' : '▸'}</td>
                             </tr>
                             {isOpen && (
-                              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #f1f5f9' }}>
-                                <td colSpan={9} style={{ padding: '16px 20px 20px 56px' }}>
+                              <tr className="admin-detail-row" style={{ background: '#f8fafc', borderBottom: '1px solid #f1f5f9' }}>
+                                <td colSpan={9} className="admin-detail-cell" style={{ padding: '16px 20px 20px 56px' }}>
                                   {p.monuments.length === 0 ? (
                                     <p style={{ margin: 0, color: '#94a3b8', fontSize: '13px' }}>This user has not played any game yet.</p>
                                   ) : (
-                                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                                    <table className="admin-detail-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                                       <thead>
                                         <tr>
                                           {['Monument', 'Chapters', 'Attempts', 'Last game', 'Cumulative', 'Best attempt', 'Last attempt', 'Voter card (VIN)', 'First played', 'Last played'].map((h) => (

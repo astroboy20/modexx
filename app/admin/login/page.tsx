@@ -86,6 +86,7 @@ export default function AdminLoginPage() {
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif', padding: '24px 16px' }}>
       <form
+        className="admin-login-form"
         onSubmit={submit}
         style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '36px 32px', maxWidth: '440px', margin: '48px auto', textAlign: 'center' }}
       >
