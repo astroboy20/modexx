@@ -5,6 +5,7 @@ const COOKIE_NAME = 'modexx_session'
 export interface SessionUser {
   id: string
   displayName: string
+  userRole?: 'participant' | 'organizer' | 'admin'
 }
 
 export async function getSession(): Promise<SessionUser | null> {

@@ -961,7 +961,7 @@ export default function ExplorePage({ params }: { params: Promise<{ slug: string
   const searchParams = useSearchParams()
   const justUnlockedId = searchParams.get('unlocked') ?? undefined
   const [monument, setMonument] = useState<Monument | null>(null)
-  const [userRole, setUserRole] = useState<'participant' | 'organizer'>('participant')
+  const [userRole, setUserRole] = useState<'participant' | 'organizer' | 'admin'>('participant')
   const [ready, setReady] = useState(false)
   const router = useRouter()
 

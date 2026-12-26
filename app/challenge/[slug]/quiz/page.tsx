@@ -35,7 +35,7 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
   const [showConfirm, setShowConfirm] = useState(false)
   const [showVoterCardModal, setShowVoterCardModal] = useState(false)
   const [votersCardNumber, setVotersCardNumber] = useState('')
-  const [userRole, setUserRole] = useState<'participant' | 'organizer'>('participant')
+  const [userRole, setUserRole] = useState<'participant' | 'organizer' | 'admin'>('participant')
   const [ready, setReady] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -46,8 +46,9 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
     const player = getClientSession()
     if (!player) { router.replace(`/signin?redirect=/challenge/${slug}/quiz`); return }
 
-    // Organizers manage the experience — they don't take the quiz
-    if (player.userRole === 'organizer') {
+    // Organizers set up monuments and admins oversee the platform —
+    // neither takes the quiz (their scores would pollute the leaderboard).
+    if (player.userRole !== 'participant') {
       router.replace(`/monuments/${slug}/explore`)
       return
     }
@@ -130,9 +131,29 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
       return
     }
 
-    // For participants, show voter card modal before submitting (unless monument skips it)
+    // For participants, prompt for the voter card only if none is on file
+    // for this monument yet — retakes reuse the previously submitted VIN.
+    void promptVoterCardOrSubmit()
+  }
+
+  async function hasVoterCardOnFile(): Promise<boolean> {
+    try {
+      const res = await fetch(`/api/leaderboard/status?slug=${slug}`, { cache: 'no-store' })
+      if (!res.ok) return false
+      const data = await res.json()
+      return Boolean(data.hasVoterCard)
+    } catch {
+      return false
+    }
+  }
+
+  async function promptVoterCardOrSubmit() {
     if (userRole === 'participant' && requiresVoterCard) {
-      setShowVoterCardModal(true)
+      if (await hasVoterCardOnFile()) {
+        finalSubmit()
+      } else {
+        setShowVoterCardModal(true)
+      }
     } else {
       finalSubmit()
     }
@@ -165,10 +186,11 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
     fetch('/api/leaderboard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        monumentSlug: monument.slug, 
+      body: JSON.stringify({
+        monumentSlug: monument.slug,
+        gameType: 'quiz',
         score,           // per-attempt score (max 100); server accumulates cumulative
-        correctCount, 
+        correctCount,
         completionSeconds,
         votersCardNumber: userRole === 'participant' ? votersCardNumber : undefined
       }),
@@ -216,7 +238,7 @@ export default function QuizPage({ params }: { params: Promise<{ slug: string }>
             <h3>Submit with unanswered questions?</h3>
             <p>You have {questions.filter((q) => answers[q.id] === undefined).length} unanswered question(s). Unanswered questions score 0 points.</p>
             <div className="confirm-actions">
-              <button className="button button-dark" onClick={() => { setShowConfirm(false); if (userRole === 'participant' && requiresVoterCard) setShowVoterCardModal(true); else finalSubmit() }}>Submit anyway</button>
+              <button className="button button-dark" onClick={() => { setShowConfirm(false); void promptVoterCardOrSubmit() }}>Submit anyway</button>
               <button className="button" style={{ background: 'var(--soft)', color: 'var(--ink)' }} onClick={() => setShowConfirm(false)}>Go back</button>
             </div>
           </div>

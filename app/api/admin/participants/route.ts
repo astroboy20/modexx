@@ -1,76 +1,98 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabase'
+import { requireAdmin } from '@/lib/admin-auth'
+import {
+  aggregateParticipants,
+  aggregateMonuments,
+  type RawEntry,
+  type RawPlayer,
+  type RawProgress,
+} from '@/lib/admin-participants'
+import { allMonuments } from '@/lib/data/index'
 
-const COOKIE_NAME = 'modexx_session'
+const ENTRY_COLUMNS_WITH_GAME = `
+  id, player_id, display_name, monument_slug, game_type,
+  score, correct_count, completion_seconds, attempt_number,
+  voters_card_number, completed_at
+`
+const ENTRY_COLUMNS_LEGACY = `
+  id, player_id, display_name, monument_slug,
+  score, correct_count, completion_seconds, attempt_number,
+  voters_card_number, completed_at
+`
 
-async function getSessionPlayer() {
-  const cookieStore = await cookies()
-  const raw = cookieStore.get(COOKIE_NAME)?.value
-  if (!raw) return null
-  try {
-    return JSON.parse(Buffer.from(raw, 'base64').toString('utf8')) as {
-      id: string
-      displayName: string
-      userRole: 'participant' | 'organizer'
-    }
-  } catch { return null }
-}
-
-// GET /api/admin/participants — organizer only
-// Returns all leaderboard entries joined with player voter card numbers
+/**
+ * GET /api/admin/participants
+ *
+ * Requires BOTH a DB-verified platform-admin session (role 'admin',
+ * distinct from 'organizer') and the signed admin cookie
+ * (see lib/admin-auth.ts). Returns one aggregated record per registered
+ * player, including which game(s) they played per monument — e.g. a user
+ * whose first attempt was the Option Quiz and second the Jigsaw reports
+ * quizAttempts: 1, jigsawAttempts: 1, lastGameType: 'jigsaw'.
+ *
+ * If the game_type migration (supabase/migration-add-game-type.sql) has not
+ * been run yet, entries fall back to 'quiz' (all pre-jigsaw entries were).
+ */
 export async function GET() {
-  const player = await getSessionPlayer()
-  if (!player) return NextResponse.json({ error: 'Not authenticated.' }, { status: 401 })
-  if (player.userRole !== 'organizer') return NextResponse.json({ error: 'Access denied.' }, { status: 403 })
+  const gate = await requireAdmin()
+  if (!gate.ok) return gate.response
 
-  // Get all leaderboard entries with voters card numbers
-  const { data: entries, error } = await supabaseAdmin
-    .from('leaderboard_entries')
-    .select(`
-      id,
-      display_name,
-      monument_slug,
-      score,
-      correct_count,
-      completion_seconds,
-      completed_at,
-      voters_card_number
-    `)
-    .order('completed_at', { ascending: false })
+  const { data: playersData, error: playersError } = await supabaseAdmin
+    .from('players')
+    .select('id, display_name, user_role, created_at')
+    .order('created_at', { ascending: false })
 
-  if (error) {
-    console.error('Admin participants fetch error:', error)
+  if (playersError) {
+    console.error('Admin players fetch error:', playersError)
     return NextResponse.json({ error: 'Failed to load participants.' }, { status: 500 })
   }
 
-  // Also get players who registered but haven't completed
-  const { data: players } = await supabaseAdmin
-    .from('players')
-    .select('id, display_name, user_role, created_at')
-    .eq('user_role', 'participant')
-    .order('created_at', { ascending: false })
+  let entries: RawEntry[] = []
+  let gameTypeTracking: 'live' | 'legacy-fallback' = 'live'
 
-  // Merge: entries are the primary source, players fill in anyone who hasn't submitted yet
-  const entryPlayerIds = new Set((entries || []).map(e => e.display_name.toLowerCase()))
-  const unsubmittedPlayers = (players || [])
-    .filter(p => !entryPlayerIds.has(p.display_name.toLowerCase()))
-    .map(p => ({
-      id: p.id,
-      display_name: p.display_name,
-      monument_slug: null,
-      score: null,
-      correct_count: null,
-      completion_seconds: null,
-      completed_at: null,
-      voters_card_number: null,
-      created_at: p.created_at,
-    }))
+  const withGame = await supabaseAdmin
+    .from('leaderboard_entries')
+    .select(ENTRY_COLUMNS_WITH_GAME)
+    .order('completed_at', { ascending: true })
 
-  const allParticipants = [
-    ...(entries || []),
-    ...unsubmittedPlayers,
-  ]
+  if (withGame.error) {
+    // Most likely the game_type migration hasn't run yet — retry legacy shape.
+    gameTypeTracking = 'legacy-fallback'
+    const legacy = await supabaseAdmin
+      .from('leaderboard_entries')
+      .select(ENTRY_COLUMNS_LEGACY)
+      .order('completed_at', { ascending: true })
+    if (legacy.error) {
+      console.error('Admin entries fetch error:', legacy.error)
+      return NextResponse.json({ error: 'Failed to load participants.' }, { status: 500 })
+    }
+    entries = (legacy.data ?? []).map((e) => ({ ...(e as RawEntry), game_type: 'quiz' }))
+  } else {
+    entries = (withGame.data ?? []) as RawEntry[]
+  }
 
-  return NextResponse.json({ participants: allParticipants })
+  const { data: progressData } = await supabaseAdmin
+    .from('exploration_progress')
+    .select('player_id, monument_slug, hotspot_id')
+
+  const playerRows = (playersData ?? []) as RawPlayer[]
+  const progressRows = (progressData ?? []) as RawProgress[]
+  const participants = aggregateParticipants(playerRows, entries, progressRows)
+
+  // Platform-wide monument overview: who created it (null while monuments
+  // are hard-coded), how many people explored/completed it, and the
+  // quiz-vs-jigsaw attempt split.
+  const monuments = aggregateMonuments(
+    allMonuments.map((m) => ({ slug: m.slug, name: m.name })),
+    entries,
+    progressRows,
+  )
+
+  return NextResponse.json({
+    participants,
+    monuments,
+    generatedAt: new Date().toISOString(),
+    gameTypeTracking,
+  })
 }

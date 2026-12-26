@@ -32,7 +32,7 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
     if (!m) { router.replace('/monuments'); return }
 
     const player = getClientSession()
-    if (player?.userRole === 'organizer') {
+    if (player && player.userRole !== 'participant') {
       router.replace(`/monuments/${slug}/explore`)
       return
     }

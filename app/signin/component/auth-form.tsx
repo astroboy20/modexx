@@ -36,7 +36,8 @@ export function validate(value: string): string {
 function AuthForm() {
   const searchParams = useSearchParams()
   const redirect = searchParams.get('redirect') || '/monuments'
-  const [tab, setTab] = useState<'signup' | 'signin'>('signup')
+  // Admin flows land here only to sign in — default to the Sign in tab.
+  const [tab, setTab] = useState<'signup' | 'signin'>(redirect.startsWith('/admin') ? 'signin' : 'signup')
 
   return (
     <main className="signup-page">

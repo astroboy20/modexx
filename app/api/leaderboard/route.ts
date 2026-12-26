@@ -22,18 +22,34 @@ export async function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get('slug')
   if (!slug) return NextResponse.json({ error: 'Missing slug.' }, { status: 400 })
 
-  const { data, error } = await supabaseAdmin
+  const baseSelect = 'id, player_id, monument_slug, display_name, score, correct_count, completion_seconds, completed_at'
+  let query = supabaseAdmin
     .from('leaderboard_best')
-    .select('id, player_id, monument_slug, display_name, score, correct_count, completion_seconds, completed_at')
+    .select(`${baseSelect}, game_type`)
     .eq('monument_slug', slug)
+  const { data, error } = await query
     .order('score', { ascending: false })
     .order('correct_count', { ascending: false })
     .order('completion_seconds', { ascending: true })
     .limit(20)
 
   if (error) {
-    console.error('Leaderboard fetch error:', error)
-    return NextResponse.json({ error: 'Failed to load leaderboard.' }, { status: 500 })
+    // View may predate the game_type migration — retry without the column.
+    const legacy = await supabaseAdmin
+      .from('leaderboard_best')
+      .select(baseSelect)
+      .eq('monument_slug', slug)
+      .order('score', { ascending: false })
+      .order('correct_count', { ascending: false })
+      .order('completion_seconds', { ascending: true })
+      .limit(20)
+    if (legacy.error) {
+      console.error('Leaderboard fetch error:', legacy.error)
+      return NextResponse.json({ error: 'Failed to load leaderboard.' }, { status: 500 })
+    }
+    return NextResponse.json({
+      entries: (legacy.data ?? []).map((e) => ({ ...e, game_type: 'quiz' })),
+    })
   }
 
   return NextResponse.json({ entries: data ?? [] })
@@ -54,6 +70,7 @@ export async function POST(req: NextRequest) {
     correctCount?: number
     completionSeconds?: number
     votersCardNumber?: string
+    gameType?: string
   }
   try {
     body = await req.json()
@@ -61,7 +78,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
   }
 
-  const { monumentSlug, score, correctCount, completionSeconds, votersCardNumber } = body
+  const { monumentSlug, score, correctCount, completionSeconds, votersCardNumber, gameType } = body
+
+  // Which game produced this attempt. Defaults to 'quiz' for older clients;
+  // each attempt row records its own type, so mixed quiz→jigsaw histories
+  // are preserved per attempt (see supabase/migration-add-game-type.sql).
+  const resolvedGameType: 'quiz' | 'jigsaw' = gameType === 'jigsaw' ? 'jigsaw' : 'quiz'
+  if (gameType !== undefined && resolvedGameType !== gameType) {
+    return NextResponse.json({ error: 'Invalid gameType.' }, { status: 400 })
+  }
 
   // Validate — each attempt scores max 100 (10 questions × 10 pts)
   if (!monumentSlug) return NextResponse.json({ error: 'Missing monumentSlug.' }, { status: 400 })
@@ -92,21 +117,50 @@ export async function POST(req: NextRequest) {
 
   const cumulativeScore = Math.min(previousTotal + score, 1000)
 
+  // Reuse the VIN already on file for this monument (retakes shouldn't
+  // re-prompt). The client only asks for a VIN when none exists on file.
+  let resolvedVotersCardNumber = votersCardNumber || null
+  if (!resolvedVotersCardNumber) {
+    const { data: prev } = await supabaseAdmin
+      .from('leaderboard_entries')
+      .select('voters_card_number')
+      .eq('player_id', player.id)
+      .eq('monument_slug', monumentSlug)
+      .not('voters_card_number', 'is', null)
+      .order('completed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    resolvedVotersCardNumber = prev?.voters_card_number ?? null
+  }
+
   // Always insert — the view handles best score display
-  const { data: entry, error } = await supabaseAdmin
+  const entryRow = {
+    player_id: player.id,
+    monument_slug: monumentSlug,
+    display_name: player.displayName,
+    voters_card_number: resolvedVotersCardNumber,
+    score: cumulativeScore,          // cumulative total stored
+    correct_count: correctCount,
+    completion_seconds: completionSeconds,
+    attempt_number: nextAttemptNumber,
+  }
+
+  let { data: entry, error } = await supabaseAdmin
     .from('leaderboard_entries')
-    .insert({
-      player_id: player.id,
-      monument_slug: monumentSlug,
-      display_name: player.displayName,
-      voters_card_number: votersCardNumber || null,
-      score: cumulativeScore,          // cumulative total stored
-      correct_count: correctCount,
-      completion_seconds: completionSeconds,
-      attempt_number: nextAttemptNumber,
-    })
+    .insert({ ...entryRow, game_type: resolvedGameType })
     .select('id')
     .single()
+
+  if (error && /game_type|column/i.test(error.message ?? '')) {
+    // Migration not run yet: still record the attempt (type defaults to quiz
+    // in the DB) rather than losing the score.
+    console.warn('game_type column missing — run supabase/migration-add-game-type.sql. Inserting without it.')
+    ;({ data: entry, error } = await supabaseAdmin
+      .from('leaderboard_entries')
+      .insert(entryRow)
+      .select('id')
+      .single())
+  }
 
   if (error || !entry) {
     console.error('Leaderboard insert error:', error)

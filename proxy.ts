@@ -6,10 +6,14 @@ const PROTECTED_PREFIXES = [
   '/monuments',
   '/challenge',
   '/leaderboard',
+  '/admin',
 ]
 
 export default function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+  // The dedicated admin login screen must be reachable without a session —
+  // it guides organizers to sign in first, then collects the access code.
+  if (pathname === '/admin/login') return NextResponse.next()
   const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
   if (!isProtected) return NextResponse.next()
 
@@ -25,5 +29,5 @@ export default function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/monuments/:path*', '/challenge/:path*', '/leaderboard/:path*'],
+  matcher: ['/monuments/:path*', '/challenge/:path*', '/leaderboard/:path*', '/admin/:path*'],
 }

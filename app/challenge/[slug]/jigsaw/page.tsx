@@ -68,7 +68,7 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
   const [completedInfo, setCompletedInfo] = useState<CompletedInfo | null>(null)
   const [showVoterCardModal, setShowVoterCardModal] = useState(false)
   const [votersCardNumber, setVotersCardNumber] = useState('')
-  const [userRole, setUserRole] = useState<'participant' | 'organizer'>('participant')
+  const [userRole, setUserRole] = useState<'participant' | 'organizer' | 'admin'>('participant')
   const [submitting, setSubmitting] = useState(false)
 
   const requiresVoterCard = !['oyebanji', 'ekiti-logo'].includes(slug)
@@ -161,7 +161,7 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
   useEffect(() => {
     const player = getClientSession()
     if (!player) { router.replace(`/signin?redirect=/challenge/${slug}/jigsaw`); return }
-    if (player.userRole === 'organizer') { router.replace(`/monuments/${slug}/explore`); return }
+    if (player.userRole !== 'participant') { router.replace(`/monuments/${slug}/explore`); return }
 
     const m = getMonument(slug)
     if (!m) { router.replace('/monuments'); return }
@@ -253,6 +253,7 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           monumentSlug: monument.slug,
+          gameType: 'jigsaw',
           score: completedInfo.score,
           correctCount: 10,
           completionSeconds: completedInfo.completionSeconds,
@@ -273,9 +274,20 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
     router.push(`/challenge/${monument.slug}/results`)
   }, [monument, completedInfo, userRole, router])
 
-  function handleClaim() {
+  async function handleClaim() {
     if (userRole === 'participant' && requiresVoterCard) {
-      setShowVoterCardModal(true)
+      // Retakes reuse the VIN already on file for this monument — only
+      // prompt when the player has never submitted one.
+      let hasVin = false
+      try {
+        const res = await fetch(`/api/leaderboard/status?slug=${slug}`, { cache: 'no-store' })
+        if (res.ok) hasVin = Boolean((await res.json()).hasVoterCard)
+      } catch { /* fall through to the prompt */ }
+      if (hasVin) {
+        void submitScore(undefined)
+      } else {
+        setShowVoterCardModal(true)
+      }
     } else {
       void submitScore(undefined)
     }

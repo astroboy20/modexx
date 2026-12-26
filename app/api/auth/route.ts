@@ -8,7 +8,7 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
 interface SessionPayload {
   id: string
   displayName: string
-  userRole: 'participant' | 'organizer'
+  userRole: 'participant' | 'organizer' | 'admin'
 }
 
 function setCookie(res: NextResponse, payload: SessionPayload) {
@@ -26,14 +26,17 @@ function setCookie(res: NextResponse, payload: SessionPayload) {
 // Body: { action: 'signup' | 'signin', displayName: string }
 
 export async function POST(req: NextRequest) {
-  let body: { action?: string; displayName?: string; userRole?: 'participant' | 'organizer' }
+  let body: { action?: string; displayName?: string; userRole?: string }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 })
   }
 
-  const { action, displayName, userRole = 'participant' } = body
+  const { action, displayName } = body
+  // Self-signup may only pick participant/organizer. 'admin' is provisioned
+  // via SQL (see supabase/migration-add-admin-role.sql), never self-selected.
+  const userRole: 'participant' | 'organizer' = body.userRole === 'organizer' ? 'organizer' : 'participant'
   const name = (displayName ?? '').trim()
 
   // Validate display name

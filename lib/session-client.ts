@@ -1,10 +1,12 @@
 'use client'
 
 
+export type UserRole = 'participant' | 'organizer' | 'admin'
+
 export interface SessionUser {
   id: string
   displayName: string
-  userRole: 'participant' | 'organizer'
+  userRole: UserRole
 }
 
 export function getClientSession(): SessionUser | null {
