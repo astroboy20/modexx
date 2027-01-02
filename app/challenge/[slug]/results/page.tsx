@@ -10,7 +10,7 @@ import type { Monument, Question } from '@/lib/data/index'
 import { getActiveAttempt, clearActiveAttempt, getBestAttempt, getAttemptHistory, getCumulativeScore, getAttemptCount, getAttemptGameType, type QuizAttempt } from '@/lib/storage'
 import { getClientSession } from '@/lib/session-client'
 import { calculateScore, MAX_ATTEMPTS, MAX_SCORE_PER_ATTEMPT } from '@/lib/quiz'
-import { JIGSAW_MISTAKE_PENALTY, JIGSAW_HINT_PENALTY, formatClock } from '@/lib/jigsaw'
+import { JIGSAW_MISTAKE_PENALTY, JIGSAW_HINT_PENALTY, JIGSAW_ROTATE_PENALTY, JIGSAW_PIECES, formatClock } from '@/lib/jigsaw'
 import ScorecardPreview, { renderScorecard, ELECTION_CONFIG, daysUntil } from '@/components/ScorecardPreview'
 import SiteHeader from '@/components/SiteHeader'
 
@@ -205,8 +205,9 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
               {isJigsaw ? (
                 <>
                   <span>Jigsaw complete</span><span>·</span>
-                  <span>{jigsawStats?.pieces ?? 12} pieces</span><span>·</span>
+                  <span>{jigsawStats?.pieces ?? JIGSAW_PIECES} pieces</span><span>·</span>
                   <span>{jigsawStats?.mistakes ?? 0} mistakes</span><span>·</span>
+                  <span>{jigsawStats?.rotationsUsed ?? 0} rotations</span><span>·</span>
                   <span>{jigsawStats?.hints ?? 0} peeks</span>
                 </>
               ) : (
@@ -277,10 +278,10 @@ export default function ResultsPage({ params }: { params: Promise<{ slug: string
                 <div style={{ flex: 1, minWidth: 220 }}>
                   <p className="answer-question">The portrait of {monument.subject}, reassembled piece by piece.</p>
                   <p className="answer-explanation" style={{ borderTop: 'none', paddingTop: 0 }}>
-                    <strong>Score breakdown:</strong> 100 − {jigsawStats?.mistakes ?? 0} mistakes × {JIGSAW_MISTAKE_PENALTY} − {jigsawStats?.hints ?? 0} peeks × {JIGSAW_HINT_PENALTY} = {attempt.score} pts
+                    <strong>Score breakdown:</strong> 100 − {jigsawStats?.mistakes ?? 0} mistakes × {JIGSAW_MISTAKE_PENALTY} − {jigsawStats?.hints ?? 0} peeks × {JIGSAW_HINT_PENALTY} − {jigsawStats?.rotationsUsed ?? 0} rotations × {JIGSAW_ROTATE_PENALTY} = {attempt.score} pts
                   </p>
                   <p className="answer-explanation" style={{ borderTop: 'none', paddingTop: 0 }}>
-                    <strong>Time:</strong> {formatClock(completionSeconds)} · <strong>Pieces placed:</strong> {jigsawStats?.placedIds.length ?? jigsawStats?.pieces ?? 12}/{jigsawStats?.pieces ?? 12}
+                    <strong>Time:</strong> {formatClock(completionSeconds)} · <strong>Pieces placed:</strong> {jigsawStats?.placedIds.length ?? jigsawStats?.pieces ?? JIGSAW_PIECES}/{jigsawStats?.pieces ?? JIGSAW_PIECES}
                   </p>
                 </div>
               </div>

@@ -272,8 +272,10 @@ a { color:inherit; text-decoration:none; }
 .jigsaw-actions .button { justify-content:center; height:44px; }
 .jigsaw-help { font-size:12px; color:var(--muted); line-height:1.6; margin:0; }
 .jigsaw-tray-title { font-size:11px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin:26px 0 10px; }
-.jigsaw-tray { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.jigsaw-tray { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; max-height:320px; overflow-y:auto; padding:6px; border:1px solid var(--line); background:var(--soft); -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
 .jigsaw-piece { position:relative; padding:0; border:2px solid transparent; background:var(--soft); cursor:grab; touch-action:none; overflow:hidden; display:block; width:100%; }
+.jigsaw-piece-fill { position:absolute; inset:0; }
+.jigsaw-piece--rotated { box-shadow:inset 0 0 0 1px rgba(214,120,10,.55); }
 .jigsaw-piece:active { cursor:grabbing; }
 .jigsaw-piece:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .jigsaw-piece--selected { border-color:var(--ink); box-shadow:0 4px 14px rgba(0,0,0,.25); }
@@ -298,11 +300,11 @@ a { color:inherit; text-decoration:none; }
      tray sticks within its own column and scrolls away with it at the end. */
   .jigsaw-tray-wrap { display:block; position:sticky; bottom:0; z-index:40; background:var(--paper); border-top:1px solid var(--line); box-shadow:0 -10px 26px rgba(0,0,0,.10); padding:4px 2px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .jigsaw-tray-title { margin-top:6px; }
-  /* One horizontally-scrolling row keeps the sticky tray short (~120px) so it
-     never buries the board. touch-action: pan-x lets a sideways swipe scroll
-     the tray (drag is cancelled then), while upward drags still move pieces. */
-  .jigsaw-tray { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:8px; padding-bottom:4px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
-  .jigsaw-piece { flex:0 0 auto; width:min(22vw, 84px); touch-action:pan-x; }
+  /* With 48 pieces the tray is the other half of the screen: keep it sticky
+     at the bottom as a scrollable multi-row area (scrolls vertically; piece
+     drags use touch-action:none so a drag never scrolls it mid-move). */
+  .jigsaw-tray { display:grid; grid-template-columns:repeat(4,1fr); max-height:38vh; margin-bottom:calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .jigsaw-piece { touch-action:none; width:100%; }
 }
 @media (prefers-reduced-motion:reduce) { .jigsaw-slot--wrong,.jigsaw-piece--wrong { animation:none; } }
 .instructions-demo-note { font-size:11px; color:var(--muted); }

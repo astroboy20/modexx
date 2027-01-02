@@ -97,6 +97,11 @@ export interface JigsawAttemptStats {
   mistakes: number
   hints: number
   placedIds: number[]
+  // Starting orientation per piece id (degrees, 0/90/180/270). Absent on
+  // attempts saved before rotated pieces existed (12-piece era, all 0°).
+  rotations?: Record<number, number>
+  // How many pieces the player rotated into place (score penalty).
+  rotationsUsed?: number
 }
 
 export interface QuizAttempt {

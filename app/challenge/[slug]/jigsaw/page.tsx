@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, EyeOff, Puzzle, RotateCcw, Trophy, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, EyeOff, Puzzle, RotateCcw, RotateCw, Trophy, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { getMonument } from '@/lib/data/index'
 import type { Monument } from '@/lib/data/index'
@@ -28,11 +28,15 @@ import {
   JIGSAW_PIECES,
   JIGSAW_MISTAKE_PENALTY,
   JIGSAW_HINT_PENALTY,
+  JIGSAW_ROTATE_PENALTY,
   calculateJigsawScore,
   shuffledPieceIds,
+  shuffledRotations,
   clampBoardAspect,
   pieceSliceStyle,
+  rotatedPieceSliceStyle,
   formatClock,
+  type PieceRotation,
 } from '@/lib/jigsaw'
 import SiteHeader from '@/components/SiteHeader'
 
@@ -43,6 +47,14 @@ const EMPTY_STATS: JigsawAttemptStats = {
   mistakes: 0,
   hints: 0,
   placedIds: [],
+  rotations: {},
+  rotationsUsed: 0,
+}
+
+function freshRotations(): Record<number, number> {
+  const out: Record<number, number> = {}
+  shuffledRotations().forEach((r, id) => { out[id] = r })
+  return out
 }
 
 interface DragPos { pieceId: number; x: number; y: number; width: number; height: number }
@@ -108,7 +120,7 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
 
     const nowDate = new Date()
     const completionSeconds = Math.max(1, Math.round((nowDate.getTime() - new Date(attemptRef.current.startedAt).getTime()) / 1000))
-    const score = calculateJigsawScore(finalStats.mistakes, finalStats.hints)
+    const score = calculateJigsawScore(finalStats.mistakes, finalStats.hints, finalStats.rotationsUsed ?? 0)
 
     const completed: QuizAttempt = {
       ...attemptRef.current,
@@ -130,13 +142,33 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
     toast.success('Puzzle complete!')
   }, [monument, slug])
 
+  // Rotate a tray piece 90° clockwise (double-tap / double-click, or the
+  // Rotate button when selected). The first time a piece is rotated it
+  // costs JIGSAW_ROTATE_PENALTY points — orientation has to be earned.
+  const rotatePiece = useCallback((pieceId: number) => {
+    if (completedRef.current) return
+    const current = statsRef.current
+    if (current.placedIds.includes(pieceId)) return
+    const rotations = { ...(current.rotations ?? {}) }
+    const currentDeg = rotations[pieceId] ?? 0
+    rotations[pieceId] = (currentDeg + 90) % 360
+    const alreadyCounted = (current.rotationsUsed ?? 0) > 0 && (current.rotations?.[pieceId] ?? 0) !== 0
+    persistStats({
+      ...current,
+      rotations,
+      rotationsUsed: alreadyCounted ? current.rotationsUsed : (current.rotationsUsed ?? 0) + 1,
+    })
+  }, [persistStats])
+
   // Try to place `pieceId` into `slot` (slot index === correct piece id).
+  // A piece only snaps in when it is upright (rotation 0) AND in its slot.
   const attemptPlace = useCallback((pieceId: number, slot: number) => {
     if (completedRef.current) return
     const current = statsRef.current
     if (current.placedIds.includes(pieceId) || current.placedIds.includes(slot)) return
 
-    if (pieceId === slot) {
+    const upright = (current.rotations?.[pieceId] ?? 0) === 0
+    if (pieceId === slot && upright) {
       const next: JigsawAttemptStats = { ...current, placedIds: [...current.placedIds, pieceId] }
       selectedRef.current = null
       setSelectedPiece(null)
@@ -188,10 +220,28 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
     }
 
     if (existing?.status === 'in_progress' && getAttemptGameType(existing) === 'jigsaw' && existing.jigsaw) {
-      // Resume an unfinished puzzle: keep placed pieces/score state, re-shuffle the rest.
-      attempt = existing
-      initialStats = { ...EMPTY_STATS, ...existing.jigsaw }
-      setTrayOrder(shuffledPieceIds().filter((id) => !initialStats.placedIds.includes(id)))
+      // Resume an unfinished puzzle: keep placed pieces/score/orientations,
+      // re-shuffle the tray order of what is left. Legacy 12-piece attempts
+      // (saved before the 48-piece upgrade) restart fresh at the new size.
+      if (existing.jigsaw.pieces === JIGSAW_PIECES) {
+        attempt = existing
+        const saved = existing.jigsaw
+        initialStats = {
+          ...EMPTY_STATS,
+          ...saved,
+          rotationsUsed: saved.rotationsUsed ?? 0,
+          rotations: saved.rotations ?? freshRotations(),
+        }
+        setTrayOrder(shuffledPieceIds().filter((id) => !initialStats.placedIds.includes(id)))
+      } else {
+        clearActiveAttempt(slug)
+        attempt = existing
+        initialStats = { ...EMPTY_STATS, rotations: freshRotations() }
+        const freshAttempt: QuizAttempt = { ...attempt, jigsaw: initialStats }
+        attemptRef.current = freshAttempt
+        saveAttempt(freshAttempt)
+        setTrayOrder(shuffledPieceIds())
+      }
     } else {
       if (existing?.status === 'in_progress') clearActiveAttempt(slug) // abandoned quiz attempt
       attempt = {
@@ -207,7 +257,7 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
         status: 'in_progress',
         attemptNumber: getAttemptCount(slug) + 1,
         gameType: 'jigsaw',
-        jigsaw: EMPTY_STATS,
+        jigsaw: { ...EMPTY_STATS, rotations: freshRotations() },
       }
       saveAttempt(attempt)
       setTrayOrder(shuffledPieceIds())
@@ -309,10 +359,19 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
       height: rect ? rect.height / JIGSAW_ROWS : 120,
     }
 
+    // Lock page + tray scrolling while a piece is being dragged so small
+    // pieces never fight the scroll gesture (restored in onEnd).
+    const prevBodyOverflow = document.body.style.overflow
+    const prevHtmlOverflow = document.documentElement.style.overflow
+
     const onMove = (ev: PointerEvent) => {
       const d = dragRef.current
       if (!d) return
-      if (!d.moved && Math.hypot(ev.clientX - d.startX, ev.clientY - d.startY) > 7) d.moved = true
+      if (!d.moved && Math.hypot(ev.clientX - d.startX, ev.clientY - d.startY) > 7) {
+        d.moved = true
+        document.body.style.overflow = 'hidden'
+        document.documentElement.style.overflow = 'hidden'
+      }
       if (d.moved) {
         setDragPos({ pieceId: d.pieceId, x: ev.clientX, y: ev.clientY, width: d.width, height: d.height })
         setDragSrcId(d.pieceId)
@@ -323,6 +382,8 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
       window.removeEventListener('pointerup', onEnd)
       window.removeEventListener('pointercancel', onEnd)
       dragCleanupRef.current = null
+      document.body.style.overflow = prevBodyOverflow
+      document.documentElement.style.overflow = prevHtmlOverflow
       const d = dragRef.current
       dragRef.current = null
       setDragPos(null)
@@ -363,17 +424,18 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
   function handleRestart() {
     if (completedRef.current || !attemptRef.current) return
     const nowIso = new Date().toISOString()
+    const freshStats: JigsawAttemptStats = { ...EMPTY_STATS, rotations: freshRotations() }
     const fresh: QuizAttempt = {
       ...attemptRef.current,
       startedAt: nowIso,
-      jigsaw: EMPTY_STATS,
+      jigsaw: freshStats,
       status: 'in_progress',
       submittedAt: null,
     }
     attemptRef.current = fresh
     saveAttempt(fresh)
-    statsRef.current = EMPTY_STATS
-    setStats(EMPTY_STATS)
+    statsRef.current = freshStats
+    setStats(freshStats)
     setStartedAt(nowIso)
     setTrayOrder(shuffledPieceIds())
     setSelectedPiece(null)
@@ -397,7 +459,8 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
   const elapsedSeconds = completedInfo
     ? completedInfo.completionSeconds
     : startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0
-  const liveScore = calculateJigsawScore(stats.mistakes, stats.hints)
+  const liveScore = calculateJigsawScore(stats.mistakes, stats.hints, stats.rotationsUsed ?? 0)
+  const rotationsUsed = stats.rotationsUsed ?? 0
   const trayPieces = trayOrder.filter((id) => !placedSet.has(id))
   const boardAspect = clampBoardAspect(naturalAspect)
   const pieceAspect = (JIGSAW_ROWS * boardAspect) / JIGSAW_COLS
@@ -410,6 +473,17 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
     imageAspect: naturalAspect,
     boardAspect,
     imagePosition: monument.imagePosition,
+  })
+
+  const sliceRotatedFor = (pieceId: number) => rotatedPieceSliceStyle({
+    image: monument.image,
+    pieceId,
+    cols: JIGSAW_COLS,
+    rows: JIGSAW_ROWS,
+    imageAspect: naturalAspect,
+    boardAspect,
+    imagePosition: monument.imagePosition,
+    rotation: stats.rotations?.[pieceId] ?? 0,
   })
 
   return (
@@ -510,20 +584,30 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
             </div>
 
             <div className="jigsaw-tray-wrap">
-            <p className="jigsaw-tray-title">Your pieces — drag onto the board, or tap a piece then a slot</p>
+            <p className="jigsaw-tray-title">Your pieces ({trayPieces.length} left) — drag onto the board, or tap a piece then a slot. Double-tap a piece to rotate it.</p>
             <div className="jigsaw-tray" aria-label="Puzzle pieces tray">
-              {trayPieces.map((pieceId) => (
-                <button
-                  key={pieceId}
-                  type="button"
-                  className={`jigsaw-piece${selectedPiece === pieceId ? ' jigsaw-piece--selected' : ''}${dragSrcId === pieceId ? ' jigsaw-piece--dragging-src' : ''}${wrongPiece === pieceId ? ' jigsaw-piece--wrong' : ''}`}
-                  style={{ ...sliceFor(pieceId), aspectRatio: `${pieceAspect} / 1` }}
-                  aria-label={`Puzzle piece ${pieceId + 1}`}
-                  aria-pressed={selectedPiece === pieceId}
-                  onPointerDown={(e) => onPiecePointerDown(e, pieceId)}
-                  onClick={(e) => { if (e.detail === 0) toggleSelect(pieceId) }}
-                />
-              ))}
+              {trayPieces.map((pieceId) => {
+                const deg = (stats.rotations?.[pieceId] ?? 0) as PieceRotation
+                return (
+                  <button
+                    key={pieceId}
+                    type="button"
+                    className={`jigsaw-piece${selectedPiece === pieceId ? ' jigsaw-piece--selected' : ''}${dragSrcId === pieceId ? ' jigsaw-piece--dragging-src' : ''}${wrongPiece === pieceId ? ' jigsaw-piece--wrong' : ''}${deg !== 0 ? ' jigsaw-piece--rotated' : ''}`}
+                    style={{ aspectRatio: `${pieceAspect} / 1` }}
+                    aria-label={`Puzzle piece ${pieceId + 1}${deg !== 0 ? `, rotated ${deg} degrees` : ''}`}
+                    aria-pressed={selectedPiece === pieceId}
+                    onPointerDown={(e) => onPiecePointerDown(e, pieceId)}
+                    onClick={(e) => { if (e.detail === 0) toggleSelect(pieceId) }}
+                    onDoubleClick={() => rotatePiece(pieceId)}
+                  >
+                    <span
+                      className="jigsaw-piece-fill"
+                      style={sliceRotatedFor(pieceId)}
+                      aria-hidden="true"
+                    />
+                  </button>
+                )
+              })}
               {trayPieces.length === 0 && (
                 <p className="jigsaw-help" style={{ gridColumn: '1 / -1' }}>Every piece is in place. Beautiful.</p>
               )}
@@ -542,6 +626,16 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
               )}
             </div>
             <div className="jigsaw-actions">
+              <button
+                type="button"
+                className="button"
+                style={{ background: 'var(--soft)', color: 'var(--ink)' }}
+                onClick={() => { if (selectedPiece != null) rotatePiece(selectedPiece) }}
+                disabled={!!completedInfo || selectedPiece == null}
+                title={selectedPiece == null ? 'Tap a piece first, then rotate it' : 'Rotate selected piece 90°'}
+              >
+                <RotateCw size={16} /> Rotate piece{rotationsUsed > 0 ? ` (${rotationsUsed} rotated)` : ''}
+              </button>
               <button type="button" className="button" style={{ background: 'var(--soft)', color: 'var(--ink)' }} onClick={togglePreview} disabled={!!completedInfo}>
                 {showPreview ? <><EyeOff size={16} /> Hide portrait</> : <><Eye size={16} /> Peek at portrait (−{JIGSAW_HINT_PENALTY} pts)</>}
               </button>
@@ -550,8 +644,10 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
               </button>
             </div>
             <p className="jigsaw-help">
-              Pieces snap in only when they land in their true slot. A wrong drop costs {JIGSAW_MISTAKE_PENALTY} pts,
-              so study each piece against the portrait of {monument.subject} before placing it.
+              Pieces arrive rotated, like they&apos;ve been tipped out of a box. Double-tap a piece (or select it and press
+              Rotate) to turn it upright — a piece only snaps in when it is upright <em>and</em> in its true slot.
+              Wrong drops cost {JIGSAW_MISTAKE_PENALTY} pts, rotating a piece costs {JIGSAW_ROTATE_PENALTY} pt.
+              Study each piece against the portrait of {monument.subject} before placing it.
             </p>
             <Link href={`/challenge/${monument.slug}/instructions`} className="text-link" style={{ alignSelf: 'flex-start' }}>
               <ArrowLeft size={15} /> Back to challenge
@@ -564,9 +660,9 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
             <Trophy size={30} style={{ color: accentColor, marginBottom: 8 }} />
             <h2>Puzzle complete!</h2>
             <p>
-              You rebuilt the portrait of {monument.subject} in {formatClock(completedInfo.completionSeconds)} with {stats.mistakes} mistake{stats.mistakes === 1 ? '' : 's'} and {stats.hints} peek{stats.hints === 1 ? '' : 's'}.
+              You rebuilt the portrait of {monument.subject} in {formatClock(completedInfo.completionSeconds)} with {stats.mistakes} mistake{stats.mistakes === 1 ? '' : 's'}, {stats.hints} peek{stats.hints === 1 ? '' : 's'} and {rotationsUsed} rotation{rotationsUsed === 1 ? '' : 's'}.
               <br />
-              100 − {stats.mistakes}×{JIGSAW_MISTAKE_PENALTY} − {stats.hints}×{JIGSAW_HINT_PENALTY} = <strong style={{ color: accentColor }}>{completedInfo.score} pts</strong>
+              100 − {stats.mistakes}×{JIGSAW_MISTAKE_PENALTY} − {stats.hints}×{JIGSAW_HINT_PENALTY} − {rotationsUsed}×{JIGSAW_ROTATE_PENALTY} = <strong style={{ color: accentColor }}>{completedInfo.score} pts</strong>
             </p>
             <div className="jigsaw-complete-stats">
               <span className="jigsaw-stat"><CheckCircle2 size={15} style={{ color: accentColor }} /> {JIGSAW_PIECES}/{JIGSAW_PIECES} pieces</span>
@@ -583,7 +679,21 @@ export default function JigsawPage({ params }: { params: Promise<{ slug: string 
       {dragPos && (
         <div
           className="jigsaw-drag-clone"
-          style={{ left: dragPos.x, top: dragPos.y, width: dragPos.width, height: dragPos.height, ...sliceFor(dragPos.pieceId) }}
+          style={{
+            left: dragPos.x, top: dragPos.y, width: dragPos.width, height: dragPos.height,
+            ...(stats.rotations?.[dragPos.pieceId]
+              ? rotatedPieceSliceStyle({
+                  image: monument.image,
+                  pieceId: dragPos.pieceId,
+                  cols: JIGSAW_COLS,
+                  rows: JIGSAW_ROWS,
+                  imageAspect: naturalAspect,
+                  boardAspect,
+                  imagePosition: monument.imagePosition,
+                  rotation: stats.rotations[dragPos.pieceId],
+                })
+              : sliceFor(dragPos.pieceId)),
+          }}
           aria-hidden="true"
         />
       )}

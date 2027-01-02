@@ -141,7 +141,7 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
                   {
                     type: 'jigsaw' as GameType,
                     name: 'Jigsaw Puzzle',
-                    desc: `Drag or tap the shuffled pieces to rebuild the portrait of ${monument.subject}. Wrong drops and peeks cost points.`,
+                    desc: `Rebuild the portrait of ${monument.subject} from ${JIGSAW_PIECES} shuffled, rotated pieces. About a 10-minute sit-down — wrong drops, rotations and peeks all cost points.`,
                     meta: `${JIGSAW_PIECES} pieces · ${MAX_SCORE_PER_ATTEMPT} pts`,
                     icon: <Puzzle size={20} style={{ color: accentColor }} />,
                     media: monument.image,
@@ -181,7 +181,7 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
             <div className="rules-grid">
               {(selectedGame === 'jigsaw' ? [
                 { icon: <Puzzle size={22} style={{ color: accentColor }} />, title: `${JIGSAW_PIECES} puzzle pieces` },
-                { icon: <MousePointerClick size={22} style={{ color: accentColor }} />, title: 'Drag or tap to place' },
+                { icon: <MousePointerClick size={22} style={{ color: accentColor }} />, title: 'Drag, tap & double-tap to rotate' },
                 { icon: <CheckCircle2 size={22} style={{ color: accentColor }} />, title: `${MAX_SCORE_PER_ATTEMPT} pts per attempt` },
                 { icon: <RotateCcw size={22} style={{ color: accentColor }} />, title: `${MAX_ATTEMPTS} retakes max` },
               ] : [
@@ -198,7 +198,7 @@ export default function InstructionsPage({ params }: { params: Promise<{ slug: s
             </div>
             <p style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>
               {selectedGame === 'jigsaw'
-                ? 'Scores accumulate across retakes — max 1,000 pts total. Each wrong drop costs 2 pts and each peek at the portrait costs 5 pts.'
+                ? `Scores accumulate across retakes — max 1,000 pts total. Pieces arrive rotated: a wrong drop costs 2 pts, rotating a piece 1 pt, peeking at the portrait 5 pts. Most people need about 10 minutes.`
                 : 'Scores accumulate across retakes — max 1,000 pts total. Each retake shows fresh questions.'}
             </p>
           </div>
